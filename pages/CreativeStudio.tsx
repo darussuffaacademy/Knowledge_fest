@@ -144,7 +144,7 @@ const CreativeStudio: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
     const { state, updateCustomBackgrounds } = useFirebase();
     const [selectedItemId, setSelectedItemId] = useState<string>('');
     const [selectedBgUrl, setSelectedBgUrl] = useState<string | null>(null);
-    const [selectedFont, setSelectedFont] = useState<string>('font-slab');
+    const [selectedFont, setSelectedFont] = useState<string>('EnglishSecondary');
     const [scale, setScale] = useState(0.5);
     const [isControlsOpen, setIsControlsOpen] = useState(!isMobile);
     const [hasInitialized, setHasInitialized] = useState(false);
@@ -354,11 +354,11 @@ const CreativeStudio: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
     if (!state) return <div className="flex items-center justify-center h-full"><Loader2 className="animate-spin text-zinc-400" size={48} /></div>;
 
     const availableFonts = [
+        { label: state.customFonts?.englishSecondary?.family ? `Secondary: ${state.customFonts.englishSecondary.family}` : 'Secondary: EnglishSecondary', value: 'EnglishSecondary' },
         { label: 'System Slab', value: 'font-slab' },
         { label: 'System Serif', value: 'font-serif' },
         { label: 'System Sans', value: 'font-sans' },
         ...(state.customFonts?.englishPrimary?.family ? [{ label: `Primary: ${state.customFonts.englishPrimary.family}`, value: 'EnglishPrimary' }] : []),
-        ...(state.customFonts?.englishSecondary?.family ? [{ label: `Secondary: ${state.customFonts.englishSecondary.family}`, value: 'EnglishSecondary' }] : []),
         ...(state.generalCustomFonts || []).map(f => ({ label: f.family, value: f.family })),
     ];
 
@@ -372,7 +372,7 @@ const CreativeStudio: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
                         <Palette size={20} className="sm:w-6 sm:h-6" />
                     </div>
                     <div className="min-w-0">
-                        <h2 className="text-base sm:text-xl font-black uppercase tracking-tight text-zinc-900 dark:text-zinc-100 leading-none truncate font-serif">Poster Studio</h2>
+                        <h2 className="text-base sm:text-xl font-black uppercase tracking-tight text-amazio-primary dark:text-rose-500 leading-none truncate font-serif">Poster Studio</h2>
                         <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400 mt-1">Registry-Populated Graphics</p>
                     </div>
                 </div>

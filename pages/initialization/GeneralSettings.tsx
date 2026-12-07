@@ -9,7 +9,7 @@ import {
     MoreHorizontal, Settings, Palette, Calendar, SlidersHorizontal, MousePointer2, 
     UserCheck, Shield, LayoutDashboard, UserPlus, Medal, Gavel, Timer, Monitor,
     BarChart2, Home, Search, AlertTriangle, ShieldCheck, Download, Sparkles, RefreshCw, Layers, Printer, Trophy,
-    Archive, History, ExternalLink, ChevronRight
+    Archive, History, ExternalLink, ChevronRight, Lock, KeyRound, Eye, EyeOff
 } from 'lucide-react';
 import { User, UserRole, AppState, FontConfig, GeneralFontConfig, ProjectorSettings, Edition, ResultStatus } from '../../types';
 import { TABS, TAB_DISPLAY_NAMES } from '../../constants';
@@ -215,55 +215,55 @@ const LanguageFontCard = ({
     };
 
     return (
-        <div className="bg-white dark:bg-[#121412] border border-zinc-200 dark:border-zinc-800 rounded-[2.5rem] p-8 flex flex-col gap-6 relative overflow-hidden group shadow-sm md:shadow-xl">
-             <div className="flex items-start gap-5">
-                <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-900/10 flex items-center justify-center text-emerald-600 dark:text-emerald-500 border border-emerald-100 dark:border-emerald-900/20 shadow-inner">
-                    <Type size={24} />
+        <div className="bg-white dark:bg-[#121412] border border-[#EAE4DD] dark:border-zinc-800 rounded-2xl p-6 sm:p-7 flex flex-col gap-5 relative overflow-hidden group shadow-soft-card">
+             <div className="flex items-start gap-4">
+                <div className="w-11 h-11 rounded-xl bg-[#EEF4FF] dark:bg-blue-950/30 flex items-center justify-center text-[#385596] dark:text-blue-400 border border-[#D4E2F7] dark:border-blue-900/30">
+                    <Type size={20} />
                 </div>
                 <div className="flex-grow">
-                    <h3 className="text-amazio-primary dark:text-white font-serif text-xl font-bold tracking-tight">{title}</h3>
-                    <p className="text-[10px] text-zinc-500 font-black uppercase tracking-[0.2em] mt-1.5">{subtitle}</p>
+                    <h3 className="text-amazio-primary dark:text-rose-500 font-serif text-lg font-bold tracking-tight">{title}</h3>
+                    <p className="text-xs text-[#6B645E] dark:text-zinc-400 font-medium mt-0.5">{subtitle}</p>
                 </div>
                 {currentFont && (
                     <button 
                         onClick={handleRemove}
-                        className="p-2 text-zinc-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/10 rounded-xl transition-all"
+                        className="p-2 text-stone-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/10 rounded-full transition-all"
                         title="Remove Custom Font"
                     >
-                        <Trash2 size={18} />
+                        <Trash2 size={16} />
                     </button>
                 )}
              </div>
 
              <div className="flex items-center justify-between gap-4">
                 <div className="flex-grow min-w-0">
-                    <div className="text-[9px] font-black text-zinc-400 uppercase tracking-widest mb-1">Status</div>
+                    <div className="text-[11px] font-semibold text-[#78716C] mb-1">Status</div>
                     <div className="flex items-center gap-2">
                         {currentFont ? (
                             <>
                                 <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
-                                <span className="text-[11px] font-bold text-zinc-600 dark:text-zinc-300 truncate">{currentFont.name}</span>
+                                <span className="text-xs font-medium text-[#292524] dark:text-zinc-300 truncate">{currentFont.name}</span>
                             </>
                         ) : (
                             <>
-                                <div className="w-2 h-2 rounded-full bg-zinc-300 dark:bg-zinc-700"></div>
-                                <span className="text-[11px] font-bold text-zinc-400">System Default</span>
+                                <div className="w-2 h-2 rounded-full bg-stone-300 dark:bg-zinc-700"></div>
+                                <span className="text-xs font-medium text-[#78716C]">System Default</span>
                             </>
                         )}
                     </div>
                 </div>
                 <button 
                     onClick={() => (fileInputRef.current as any)?.click()} 
-                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/50 text-zinc-500 dark:text-zinc-400 text-[10px] font-black uppercase tracking-widest hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-amazio-primary dark:hover:text-white hover:border-zinc-300 dark:hover:border-zinc-600 transition-all shadow-sm"
+                    className="flex items-center gap-2 px-4 py-2 rounded-full border border-[#E5DFD8] dark:border-zinc-700 bg-[#FAF8F6] dark:bg-zinc-800/50 text-[#292524] dark:text-zinc-300 text-xs font-medium hover:bg-[#F2EDE7] dark:hover:bg-zinc-800 transition-all"
                 >
                     <Upload size={14} /> {tempFont ? 'Change File' : 'Upload File'}
                 </button>
                 <input type="file" ref={fileInputRef as any} className="hidden" accept=".ttf,.otf,.woff,.woff2" onChange={handleFileChange} />
              </div>
 
-             <div className="bg-zinc-100/50 dark:bg-[#050605] rounded-3xl p-8 border border-zinc-200 dark:border-zinc-700/50 min-h-[140px] flex flex-col justify-center relative group-hover:border-zinc-300 dark:group-hover:border-zinc-700 transition-colors">
-                <span className="absolute top-5 left-6 text-[9px] font-black text-zinc-400 dark:text-zinc-600 uppercase tracking-widest">Live Rendering</span>
-                <p className="text-3xl text-amazio-primary dark:text-white text-center leading-relaxed" style={{ fontFamily: (tempFont || currentFont) ? `'${(tempFont || currentFont)?.family}_Preview', sans-serif` : 'inherit', direction: language === 'arabic' ? 'rtl' : 'ltr' }}>
+             <div className="bg-[#FAF6F2] dark:bg-[#050605] rounded-2xl p-6 border border-[#EAE4DD] dark:border-zinc-800 min-h-[120px] flex flex-col justify-center relative">
+                <span className="absolute top-3.5 left-4 text-[10px] font-medium text-[#8E857E]">Live preview</span>
+                <p className="text-2xl text-[#1C1917] dark:text-white text-center leading-relaxed" style={{ fontFamily: (tempFont || currentFont) ? `'${(tempFont || currentFont)?.family}_Preview', sans-serif` : 'inherit', direction: language === 'arabic' ? 'rtl' : 'ltr' }}>
                     {previewText}
                 </p>
              </div>
@@ -271,7 +271,7 @@ const LanguageFontCard = ({
              <button
                 onClick={handleApply}
                 disabled={!isDirty || isSaving}
-                className={`w-full py-4 rounded-xl font-black uppercase tracking-[0.2em] text-xs flex items-center justify-center gap-2 transition-all shadow-lg ${saveSuccess ? 'bg-emerald-600 text-white' : isDirty ? 'bg-emerald-700 text-white hover:bg-emerald-600 shadow-emerald-900/20 transform hover:-translate-y-0.5' : 'bg-zinc-100 dark:bg-zinc-800/50 text-zinc-400 dark:text-zinc-600 cursor-not-allowed border border-zinc-200 dark:border-zinc-800'}`}
+                className={`w-full py-2.5 px-5 rounded-full font-medium text-sm flex items-center justify-center gap-2 transition-all ${saveSuccess ? 'bg-emerald-600 text-white' : isDirty ? 'bg-[#385596] text-white hover:bg-[#2E467D] shadow-sm' : 'bg-[#F3EFEA] dark:bg-zinc-800/50 text-[#A89F97] dark:text-zinc-600 cursor-not-allowed border border-[#EAE4DD] dark:border-zinc-800'}`}
              >
                 {isSaving ? <RefreshCw className="animate-spin" size={16} /> : saveSuccess ? <CheckCircle2 size={16} /> : <CheckCircle size={16} />} 
                 {isSaving ? 'Uploading...' : saveSuccess ? 'Registry Applied' : 'Apply Registry'}
@@ -289,9 +289,18 @@ const UserFormModal: React.FC<{
     teams: any[];
     judges: any[];
 }> = ({ isOpen, onClose, onSave, editingUser, teams, judges }) => {
+    const { currentUser } = useFirebase();
     const [username, setUsername] = useState('');
-    const [role, setRole] = useState<UserRole>(UserRole.MANAGER);
+    const [role, setRole] = useState<UserRole>(UserRole.ADMIN);
     const [assignedEntity, setAssignedEntity] = useState('');
+
+    const availableRoles = useMemo(() => {
+        const isAdmin = currentUser?.username?.trim().toLowerCase() === 'admin';
+        if (isAdmin) {
+            return [UserRole.MANAGER, UserRole.TEAM_LEADER, UserRole.THIRD_PARTY, UserRole.JUDGE];
+        }
+        return [UserRole.TEAM_LEADER, UserRole.THIRD_PARTY, UserRole.JUDGE];
+    }, [currentUser]);
 
     useEffect(() => {
         if (isOpen) {
@@ -303,18 +312,22 @@ const UserFormModal: React.FC<{
                 else setAssignedEntity('');
             } else {
                 setUsername('');
-                setRole(UserRole.MANAGER);
+                setRole(availableRoles[0] || UserRole.TEAM_LEADER);
                 setAssignedEntity('');
             }
         }
-    }, [isOpen, editingUser]);
+    }, [isOpen, editingUser, availableRoles]);
 
     if (!isOpen) return null;
 
     const handleSave = () => {
         if (!username) return alert('Username is required');
+        const trimmed = username.trim();
+        const isAdminAccount = trimmed.toLowerCase() === 'admin';
+        const finalUsername = isAdminAccount ? 'Admin' : trimmed;
+        const finalRole = isAdminAccount ? UserRole.ADMIN : role;
         
-        const payload: any = { username, role };
+        const payload: any = { username: finalUsername, role: finalRole };
         if (role === UserRole.TEAM_LEADER) payload.teamId = assignedEntity;
         if (role === UserRole.JUDGE) payload.judgeId = assignedEntity;
         if (editingUser) payload.id = editingUser.id;
@@ -323,30 +336,46 @@ const UserFormModal: React.FC<{
     };
 
     return ReactDOM.createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200" onClick={onClose}>
-            <div className="bg-white dark:bg-[#121412] w-full max-w-lg rounded-[2.5rem] shadow-2xl border border-zinc-200 dark:border-white/10 flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
-                <div className="p-7 border-b border-zinc-100 dark:border-white/5 flex justify-between items-center bg-zinc-50/50 dark:bg-white/[0.01]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-200" onClick={onClose}>
+            <div className="bg-white dark:bg-[#121412] w-full max-w-lg rounded-2xl shadow-2xl border border-[#EAE4DD] dark:border-white/10 flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
+                <div className="px-6 py-5 border-b border-[#F2EDE7] dark:border-white/5 flex justify-between items-center">
                     <div>
-                        <h3 className="text-xl font-black font-serif uppercase tracking-tighter leading-none text-amazio-primary dark:text-white">{editingUser ? 'Edit Operator' : 'New Operator'}</h3>
-                        <p className="text-[10px] font-black uppercase text-zinc-400 mt-1.5 tracking-widest">Access Control</p>
+                        <h3 className="text-lg font-bold font-serif tracking-tight leading-none text-amazio-primary dark:text-rose-500">{editingUser ? 'Edit Operator' : 'New Operator'}</h3>
+                        <p className="text-xs text-[#6B645E] mt-1">Manage access credentials and role</p>
                     </div>
-                    <button onClick={onClose} className="p-2 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-xl transition-colors text-zinc-400"><X size={24}/></button>
+                    <button onClick={onClose} className="p-1.5 hover:bg-stone-100 dark:hover:bg-white/5 rounded-full transition-colors text-stone-400"><X size={20}/></button>
                 </div>
-                <div className="p-8 space-y-6">
+                <div className="p-6 space-y-5">
                     <div>
-                        <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1">Account Handle</label>
-                        <input type="text" value={username} onChange={e => setUsername(e.target.value)} className="w-full p-4 rounded-2xl bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-zinc-800 text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20" placeholder="Username" />
+                        <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Username</label>
+                        <input 
+                            type="text" 
+                            value={username} 
+                            disabled={editingUser?.username?.trim().toLowerCase() === 'admin'}
+                            onChange={e => setUsername(e.target.value)} 
+                            className="w-full px-4 py-2.5 rounded-full bg-white dark:bg-black/20 border border-[#E4DDD5] dark:border-zinc-800 text-sm font-medium outline-none focus:bg-[#EEF4FF]/60 focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15 transition-all disabled:opacity-60 disabled:cursor-not-allowed" 
+                            placeholder="Enter username" 
+                        />
+                        {editingUser?.username?.trim().toLowerCase() === 'admin' && (
+                            <p className="text-[11px] text-[#78716C] mt-1 pl-1">Primary Admin handle is protected and immutable.</p>
+                        )}
                     </div>
                     <div>
-                        <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1">Role Priority</label>
-                        <select value={role} onChange={e => { setRole(e.target.value as UserRole); setAssignedEntity(''); }} className="w-full p-4 rounded-2xl bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-zinc-800 text-sm font-bold outline-none appearance-none cursor-pointer">
-                            {Object.values(UserRole).map(r => <option key={r} value={r}>{r}</option>)}
-                        </select>
+                        <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Role Priority</label>
+                        {editingUser?.username?.trim().toLowerCase() === 'admin' ? (
+                            <div className="w-full px-4 py-2.5 rounded-full bg-[#EEF4FF] dark:bg-blue-950/30 border border-[#D4E2F7] dark:border-blue-900/40 text-sm font-semibold text-[#385596] dark:text-blue-300">
+                                Admin (Root Administrator)
+                            </div>
+                        ) : (
+                            <select value={role} onChange={e => { setRole(e.target.value as UserRole); setAssignedEntity(''); }} className="w-full px-4 py-2.5 rounded-full bg-white dark:bg-black/20 border border-[#E4DDD5] dark:border-zinc-800 text-sm font-medium outline-none appearance-none cursor-pointer focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15 transition-all">
+                                {availableRoles.map(r => <option key={r} value={r}>{r}</option>)}
+                            </select>
+                        )}
                     </div>
                     {(role === UserRole.TEAM_LEADER || role === UserRole.JUDGE) && (
                         <div>
-                            <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1">Assigned Entity</label>
-                            <select value={assignedEntity} onChange={e => setAssignedEntity(e.target.value)} className="w-full p-4 rounded-2xl bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-zinc-800 text-sm font-bold outline-none appearance-none cursor-pointer">
+                            <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Assigned Entity</label>
+                            <select value={assignedEntity} onChange={e => setAssignedEntity(e.target.value)} className="w-full px-4 py-2.5 rounded-full bg-white dark:bg-black/20 border border-[#E4DDD5] dark:border-zinc-800 text-sm font-medium outline-none appearance-none cursor-pointer focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15 transition-all">
                                 <option value="">-- Select Entity --</option>
                                 {role === UserRole.TEAM_LEADER && (teams || []).map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
                                 {role === UserRole.JUDGE && (judges || []).map(j => <option key={j.id} value={j.id}>{j.name}</option>)}
@@ -354,9 +383,9 @@ const UserFormModal: React.FC<{
                         </div>
                     )}
                 </div>
-                <div className="p-7 border-t border-zinc-100 dark:border-white/5 bg-zinc-50/50 dark:bg-white/[0.01] flex justify-end gap-4">
-                    <button onClick={onClose} className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-zinc-500 hover:text-amazio-primary transition-colors">Discard</button>
-                    <button onClick={handleSave} className="px-10 py-4 bg-amber-500 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-amber-500/20 active:scale-95 transition-all">Save Access</button>
+                <div className="px-6 py-4 border-t border-[#F2EDE7] dark:border-white/5 bg-[#FAF6F2] dark:bg-white/[0.01] flex justify-end gap-2.5">
+                    <button onClick={onClose} className="px-4 py-2 rounded-full text-xs font-medium text-[#57534E] hover:bg-stone-200/60 transition-colors">Cancel</button>
+                    <button onClick={handleSave} className="px-6 py-2 bg-[#385596] hover:bg-[#2E467D] text-white rounded-full text-xs font-medium shadow-sm active:scale-95 transition-all">Save Access</button>
                 </div>
             </div>
         </div>,
@@ -364,41 +393,145 @@ const UserFormModal: React.FC<{
     );
 };
 
-// --- Utils ---
-const SectionTitle = ({ title, icon: Icon, color = 'indigo' }: { title: string, icon?: any, color?: string }) => {
-    const colors: Record<string, string> = {
-        indigo: 'bg-indigo-500 shadow-[0_0_12px_rgba(99,102,241,0.4)]',
-        emerald: 'bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.4)]',
-        amber: 'bg-amber-500 shadow-[0_0_12px_rgba(245,158,11,0.4)]',
-        purple: 'bg-purple-500 shadow-[0_0_12px_rgba(168,85,247,0.4)]',
-        rose: 'bg-rose-500 shadow-[0_0_12px_rgba(244,63,94,0.4)]',
+// --- Helper Component: Admin Verify Modal ---
+const AdminVerifyModal: React.FC<{
+    isOpen: boolean;
+    title: string;
+    description: string;
+    confirmLabel: string;
+    confirmTone?: 'brand' | 'danger';
+    expectedCode: string;
+    onClose: () => void;
+    onVerified: () => Promise<void> | void;
+}> = ({ isOpen, title, description, confirmLabel, confirmTone = 'brand', expectedCode, onClose, onVerified }) => {
+    const [code, setCode] = useState('');
+    const [showCode, setShowCode] = useState(false);
+    const [error, setError] = useState('');
+    const [isVerifying, setIsVerifying] = useState(false);
+
+    useEffect(() => {
+        if (isOpen) {
+            setCode('');
+            setShowCode(false);
+            setError('');
+            setIsVerifying(false);
+        }
+    }, [isOpen]);
+
+    if (!isOpen) return null;
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!code.trim()) {
+            setError('Please enter the admin access code.');
+            return;
+        }
+        if (code !== expectedCode) {
+            setError('Incorrect admin access code. Please try again.');
+            return;
+        }
+        setIsVerifying(true);
+        try {
+            await onVerified();
+            onClose();
+        } catch {
+            setError('Authorization action failed. Please try again.');
+        } finally {
+            setIsVerifying(false);
+        }
     };
-    return (
-        <div className="flex items-center gap-3 mb-6">
-            <div className={`h-5 w-1.5 rounded-full ${colors[color] || colors.indigo}`}></div>
-            <h3 className="text-xl font-black font-serif text-amazio-primary dark:text-white uppercase tracking-tighter">{title}</h3>
-            {Icon && <Icon className="text-zinc-400 ml-1" size={18} />}
-        </div>
+
+    return ReactDOM.createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4 animate-in fade-in duration-200" onClick={onClose}>
+            <div className="bg-white dark:bg-[#121412] w-full max-w-md rounded-2xl shadow-2xl border border-[#EAE4DD] dark:border-zinc-800 flex flex-col overflow-hidden animate-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
+                <div className="px-6 py-5 border-b border-[#F2EDE7] dark:border-zinc-800/80 flex justify-between items-start gap-3">
+                    <div className="flex items-center gap-3">
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${confirmTone === 'danger' ? 'bg-rose-50 dark:bg-rose-950/30 text-amazio-primary dark:text-rose-400 border-rose-200/70 dark:border-rose-900/40' : 'bg-[#EEF4FF] dark:bg-blue-950/30 text-[#385596] dark:text-blue-400 border-[#D4E2F7] dark:border-blue-900/40'}`}>
+                            <Lock size={18} />
+                        </div>
+                        <div>
+                            <h3 className="text-lg font-bold font-serif tracking-tight leading-snug text-amazio-primary dark:text-rose-500">{title}</h3>
+                            <p className="text-xs text-[#6B645E] dark:text-zinc-400 mt-0.5">{description}</p>
+                        </div>
+                    </div>
+                    <button type="button" onClick={onClose} className="p-1.5 hover:bg-stone-100 dark:hover:bg-white/5 rounded-full transition-colors text-stone-400">
+                        <X size={18} />
+                    </button>
+                </div>
+                <form onSubmit={handleSubmit}>
+                    <div className="p-6 space-y-4">
+                        <div>
+                            <label htmlFor="admin-access-verify-input" className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Admin Access Code</label>
+                            <div className="relative">
+                                <input
+                                    id="admin-access-verify-input"
+                                    type={showCode ? 'text' : 'password'}
+                                    autoFocus
+                                    value={code}
+                                    onChange={e => { setCode(e.target.value); if (error) setError(''); }}
+                                    placeholder="Enter admin access code"
+                                    className="w-full pl-4 pr-11 py-2.5 rounded-full bg-white dark:bg-black/20 border border-[#E4DDD5] dark:border-zinc-800 text-sm font-medium outline-none focus:bg-[#EEF4FF]/60 focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15 transition-all"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowCode(v => !v)}
+                                    aria-label={showCode ? 'Hide code' : 'Show code'}
+                                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-[#1C1917] dark:hover:text-zinc-200 transition-colors"
+                                >
+                                    {showCode ? <EyeOff size={16} /> : <Eye size={16} />}
+                                </button>
+                            </div>
+                        </div>
+                        {error && (
+                            <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/40 text-xs font-medium text-amazio-primary dark:text-rose-400">
+                                <AlertTriangle size={14} className="shrink-0" />
+                                <span>{error}</span>
+                            </div>
+                        )}
+                    </div>
+                    <div className="px-6 py-4 border-t border-[#F2EDE7] dark:border-zinc-800/80 bg-[#FAF6F2] dark:bg-white/[0.01] flex justify-end gap-2.5">
+                        <button type="button" onClick={onClose} disabled={isVerifying} className="px-4 py-2 rounded-full text-xs font-medium text-[#57534E] dark:text-zinc-400 hover:bg-stone-200/60 dark:hover:bg-white/5 transition-colors">Cancel</button>
+                        <button type="submit" disabled={isVerifying} className={`px-5 py-2 text-white rounded-full text-xs font-semibold shadow-sm active:scale-95 transition-all disabled:opacity-50 ${confirmTone === 'danger' ? 'bg-amazio-primary hover:bg-rose-700' : 'bg-[#385596] hover:bg-[#2E467D]'}`}>
+                            {isVerifying ? 'Verifying...' : confirmLabel}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>,
+        document.body
     );
 };
 
+// --- Utils ---
+const SectionTitle = ({ title, icon: Icon }: { title: string, icon?: any, color?: string }) => (
+    <div className="flex items-center gap-2.5 mb-4">
+        <h3 className="text-lg font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight">{title}</h3>
+        {Icon && <Icon className="text-[#78716C]" size={17} />}
+    </div>
+);
+
 const ScopeItem: React.FC<{ label: string, isChecked: boolean, onChange: () => void }> = ({ label, isChecked, onChange }) => (
-    <div className="flex items-center justify-between p-3.5 bg-zinc-50/50 dark:bg-black/20 rounded-xl border border-zinc-100 dark:border-white/5 hover:border-zinc-200 dark:hover:border-zinc-700 transition-colors">
-        <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500 dark:text-zinc-400">{label}</span>
-        <button onClick={onChange} className={`w-5 h-5 rounded flex items-center justify-center transition-all shadow-sm ${isChecked ? 'bg-lime-500 text-black shadow-lime-500/20' : 'bg-white dark:bg-zinc-800 text-transparent border border-zinc-200 dark:border-zinc-700'}`}>
-            {isChecked && <Check size={14} strokeWidth={4} />}
+    <div className="flex items-center justify-between px-3.5 py-2.5 bg-[#FAF8F6] dark:bg-black/20 rounded-xl border border-[#EAE4DD] dark:border-white/5 hover:border-[#D5CCC2] dark:hover:border-zinc-700 transition-colors">
+        <span className="text-xs font-medium text-[#292524] dark:text-zinc-300">{label}</span>
+        <button onClick={onChange} className={`w-5 h-5 rounded-md flex items-center justify-center transition-all ${isChecked ? 'bg-[#385596] text-white' : 'bg-white dark:bg-zinc-800 text-transparent border border-[#D5CCC2] dark:border-zinc-700'}`}>
+            {isChecked && <Check size={13} strokeWidth={3} />}
         </button>
     </div>
 );
 
-const ToggleItem: React.FC<{ label: string, isChecked: boolean, onChange: (v: boolean) => void }> = ({ label, isChecked, onChange }) => (
-    <div className="flex items-center justify-between p-4 bg-zinc-50/50 dark:bg-black/20 rounded-2xl border border-zinc-100 dark:border-white/5 transition-all hover:bg-white dark:hover:bg-zinc-800/80">
-        <span className="text-xs font-bold uppercase tracking-widest text-zinc-700 dark:text-zinc-300">{label}</span>
+const ToggleItem: React.FC<{ label: string, subtitle?: string, isChecked: boolean, disabled?: boolean, onChange: (v: boolean) => void }> = ({ label, subtitle, isChecked, disabled = false, onChange }) => (
+    <div className={`flex items-center justify-between gap-3 px-4 py-3 bg-[#FAF8F6] dark:bg-black/20 rounded-xl border border-[#EAE4DD] dark:border-white/5 transition-colors ${disabled ? 'opacity-70' : 'hover:bg-white dark:hover:bg-zinc-800/80'}`}>
+        <div className="min-w-0">
+            <span className="text-xs sm:text-[13px] font-medium text-[#292524] dark:text-zinc-300 block">{label}</span>
+            {subtitle && <span className="text-[11px] text-[#78716C] dark:text-zinc-500 block mt-0.5">{subtitle}</span>}
+        </div>
         <button 
-            onClick={() => onChange(!isChecked)} 
-            className={`w-12 h-6 rounded-full relative transition-colors duration-300 ${isChecked ? 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.3)]' : 'bg-zinc-300 dark:bg-zinc-700'}`}
+            type="button"
+            disabled={disabled}
+            onClick={() => { if (!disabled) onChange(!isChecked); }} 
+            className={`w-11 h-6 rounded-full relative shrink-0 transition-colors duration-200 ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'} ${isChecked ? 'bg-[#385596]' : 'bg-stone-300 dark:bg-zinc-700'}`}
         >
-            <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all duration-300 shadow-md ${isChecked ? 'left-7' : 'left-1'}`}></div>
+            <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all duration-200 shadow-xs ${isChecked ? 'left-6' : 'left-1'}`}></div>
         </button>
     </div>
 );
@@ -420,6 +553,14 @@ const TAB_ICON_MAP: Record<string, React.ElementType> = {
     [TABS.PROJECTOR]: Monitor,
     [TABS.GENERAL_SETTINGS]: Settings,
 };
+
+const PROTECTED_EDIT_OPTIONS = [
+    { key: 'institutionCore', label: 'Institution Core', subtitle: 'Event Details · Edit button' },
+    { key: 'eventBranding', label: 'Event Branding', subtitle: 'Event Details · Edit button' },
+    { key: 'homePage', label: 'Home Page (Landing View)', subtitle: 'Event Details · Edit button' },
+    { key: 'festivalEditions', label: 'Festival Editions', subtitle: 'Event Details · Edit edition buttons' },
+    { key: 'operators', label: 'Operator Accounts', subtitle: 'Users & Access · Edit operator buttons' },
+];
 
 const GeneralSettings: React.FC = () => {
     const { 
@@ -479,6 +620,19 @@ const GeneralSettings: React.FC = () => {
     
     const [isUserModalOpen, setIsUserModalOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<User | undefined>(undefined);
+    const [adminVerifyModal, setAdminVerifyModal] = useState<
+        | null
+        | { mode: 'edit-access-code' }
+        | { mode: 'delete-manager'; user: User }
+        | { mode: 'unlock-edit'; editKey: string; label: string; user?: User; edition?: Edition }
+    >(null);
+    const [isAdminCodeEditUnlocked, setIsAdminCodeEditUnlocked] = useState(false);
+    const [newAdminCode, setNewAdminCode] = useState('');
+    const [confirmAdminCode, setConfirmAdminCode] = useState('');
+    const [showNewAdminCode, setShowNewAdminCode] = useState(false);
+    const [adminCodeError, setAdminCodeError] = useState('');
+    const [adminCodeSavedBanner, setAdminCodeSavedBanner] = useState(false);
+    const [isSavingAdminCode, setIsSavingAdminCode] = useState(false);
 
     const [newFontName, setNewFontName] = useState('');
     const fontUploadInputRef = useRef<HTMLInputElement>(null);
@@ -549,13 +703,126 @@ const GeneralSettings: React.FC = () => {
     };
 
     const handleSaveUser = async (userData: Partial<User>) => {
-        if (userData.id) {
-            await updateUser(userData as User);
+        const isAdmin = currentUser?.username?.trim().toLowerCase() === 'admin';
+        const isTargetManagerOrAdmin = userData.role === UserRole.MANAGER || userData.role === UserRole.ADMIN || userData.username?.trim().toLowerCase() === 'admin';
+        if (isTargetManagerOrAdmin && !isAdmin) {
+            alert("Only the Admin account can assign or edit Manager accounts.");
+            return;
+        }
+
+        const isUserAdminAccount = userData.username?.trim().toLowerCase() === 'admin';
+        const finalRole = isUserAdminAccount 
+            ? UserRole.ADMIN 
+            : (userData.role === UserRole.ADMIN ? UserRole.MANAGER : userData.role);
+
+        const finalPayload = {
+            ...userData,
+            username: isUserAdminAccount ? 'Admin' : (userData.username || '').trim(),
+            role: finalRole
+        };
+
+        if (finalPayload.id) {
+            await updateUser(finalPayload as User);
         } else {
-            await addUser(userData as Omit<User, 'id'>);
+            await addUser(finalPayload as Omit<User, 'id'>);
         }
         setIsUserModalOpen(false);
         setEditingUser(undefined);
+    };
+
+    const expectedAdminCode = state.settings.adminAccessCode || '1234';
+    const protectedEdits = state.settings.adminCodeProtectedEdits || {};
+    const protectedEditsCount = PROTECTED_EDIT_OPTIONS.filter(opt => !!protectedEdits[opt.key]).length;
+
+    const handleToggleProtectedEdit = async (key: string, checked: boolean) => {
+        if (!isAdminCodeEditUnlocked) return;
+        await updateSettings({
+            adminCodeProtectedEdits: {
+                ...protectedEdits,
+                [key]: checked
+            }
+        });
+    };
+
+    const handleEditInstClick = () => {
+        if (protectedEdits.institutionCore) {
+            setAdminVerifyModal({ mode: 'unlock-edit', editKey: 'institutionCore', label: 'Institution Core' });
+            return;
+        }
+        setIsEditingInst(true);
+    };
+
+    const handleEditOrgClick = () => {
+        if (protectedEdits.eventBranding) {
+            setAdminVerifyModal({ mode: 'unlock-edit', editKey: 'eventBranding', label: 'Event Branding' });
+            return;
+        }
+        setIsEditingOrg(true);
+    };
+
+    const handleEditHomeClick = () => {
+        if (protectedEdits.homePage) {
+            setAdminVerifyModal({ mode: 'unlock-edit', editKey: 'homePage', label: 'Home Page (Landing View)' });
+            return;
+        }
+        setIsEditingHome(true);
+    };
+
+    const handleEditUserClick = (user: User) => {
+        const isAdmin = currentUser?.username?.trim().toLowerCase() === 'admin';
+        const isTargetManagerOrAdmin = user.role === UserRole.MANAGER || user.role === UserRole.ADMIN || user.username.trim().toLowerCase() === 'admin';
+        if (isTargetManagerOrAdmin && !isAdmin) {
+            alert("Only the Admin can edit Manager accounts.");
+            return;
+        }
+        if (protectedEdits.operators) {
+            setAdminVerifyModal({ mode: 'unlock-edit', editKey: 'operators', label: `operator "${user.username}"`, user });
+            return;
+        }
+        setEditingUser(user);
+        setIsUserModalOpen(true);
+    };
+
+    const handleDeleteUserClick = (user: User) => {
+        const isAdmin = currentUser?.username?.trim().toLowerCase() === 'admin';
+        const isTargetManagerOrAdmin = user.role === UserRole.MANAGER || user.role === UserRole.ADMIN || user.username.trim().toLowerCase() === 'admin';
+        if (isTargetManagerOrAdmin && !isAdmin) {
+            alert("Only the Admin can delete Manager accounts.");
+            return;
+        }
+        if (isTargetManagerOrAdmin) {
+            setAdminVerifyModal({ mode: 'delete-manager', user });
+            return;
+        }
+        deleteUser(user.id);
+    };
+
+    const handleSaveAdminCode = async (e: React.FormEvent) => {
+        e.preventDefault();
+        const trimmed = newAdminCode.trim();
+        if (!trimmed) {
+            setAdminCodeError('New admin access code cannot be empty.');
+            return;
+        }
+        if (trimmed !== confirmAdminCode.trim()) {
+            setAdminCodeError('Access codes do not match.');
+            return;
+        }
+        setIsSavingAdminCode(true);
+        try {
+            await updateSettings({ adminAccessCode: trimmed });
+            setIsAdminCodeEditUnlocked(false);
+            setNewAdminCode('');
+            setConfirmAdminCode('');
+            setShowNewAdminCode(false);
+            setAdminCodeError('');
+            setAdminCodeSavedBanner(true);
+            setTimeout(() => setAdminCodeSavedBanner(false), 3500);
+        } catch {
+            setAdminCodeError('Failed to update admin access code.');
+        } finally {
+            setIsSavingAdminCode(false);
+        }
     };
 
     const handleUpdateCustomFont = async (lang: string, font: FontConfig | undefined) => {
@@ -705,7 +972,7 @@ const GeneralSettings: React.FC = () => {
         }
     };
 
-    const handleOpenEditEditionModal = (ed: Edition) => {
+    const openEditEditionDirect = (ed: Edition) => {
         setEditingEditionTarget(ed);
         setEditEditionForm({
             name: ed.name,
@@ -713,6 +980,14 @@ const GeneralSettings: React.FC = () => {
             isArchived: !!ed.isArchived
         });
         setIsEditEditionModalOpen(true);
+    };
+
+    const handleOpenEditEditionModal = (ed: Edition) => {
+        if (protectedEdits.festivalEditions) {
+            setAdminVerifyModal({ mode: 'unlock-edit', editKey: 'festivalEditions', label: `Edition ${ed.editionNumber}`, edition: ed });
+            return;
+        }
+        openEditEditionDirect(ed);
     };
 
     const handleUpdateEditionSubmit = async (e: React.FormEvent) => {
@@ -759,7 +1034,7 @@ const GeneralSettings: React.FC = () => {
     };
 
     const renderFestivalEditionsCard = () => {
-        const isManager = !currentUser || currentUser.role === UserRole.MANAGER;
+        const isManager = !currentUser || currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.MANAGER;
         const allEditions = editions || [];
         const activeCount = allEditions.filter(e => !e.isArchived).length;
         const archivedCount = allEditions.filter(e => e.isArchived).length;
@@ -788,9 +1063,9 @@ const GeneralSettings: React.FC = () => {
                         <div className="flex items-center gap-2.5">
                             <button 
                                 onClick={handleOpenAddEditionModal}
-                                className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-2 shadow-md shadow-indigo-600/20 hover:shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98]"
+                                className="px-4 py-2 bg-[#385596] hover:bg-[#2E467D] text-white rounded-full text-xs font-medium flex items-center gap-1.5 shadow-xs transition-all active:scale-[0.98]"
                             >
-                                <Plus size={15} strokeWidth={3} />
+                                <Plus size={14} strokeWidth={2.5} />
                                 <span>Add New Edition</span>
                             </button>
                         </div>
@@ -799,28 +1074,23 @@ const GeneralSettings: React.FC = () => {
             >
                 <div className="space-y-6">
                     {/* Active Edition Hero Card */}
-                    <div className="relative overflow-hidden rounded-3xl border border-indigo-200/90 dark:border-indigo-900/50 bg-gradient-to-br from-indigo-50/90 via-white to-purple-50/50 dark:from-indigo-950/40 dark:via-[#121614] dark:to-purple-950/30 p-6 md:p-8 shadow-sm">
-                        {/* Subtle background luxury watermark */}
-                        <div className="absolute -right-6 -bottom-10 text-[110px] font-black font-serif text-indigo-900/[0.04] dark:text-white/[0.03] select-none pointer-events-none tracking-tighter">
-                            {toRoman(activeEdition?.editionNumber || 1)}
-                        </div>
-
-                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
-                            <div className="space-y-3.5 max-w-2xl">
+                    <div className="relative overflow-hidden rounded-2xl border border-[#D4E2F7] dark:border-blue-900/50 bg-[#F4F8FF] dark:bg-blue-950/20 p-5 md:p-6">
+                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 relative z-10">
+                            <div className="space-y-3 max-w-2xl">
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <div className="px-3 py-1.5 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-sm flex items-center gap-1.5">
-                                        <Layers size={13} />
+                                    <div className="px-3 py-1 bg-[#385596] text-white rounded-full text-[11px] font-medium flex items-center gap-1.5">
+                                        <Layers size={12} />
                                         <span>Edition {toRoman(activeEdition?.editionNumber || 1)} ({activeEdition?.editionNumber || 1})</span>
                                     </div>
-                                    <div className="px-3 py-1.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5">
-                                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                    <div className="px-3 py-1 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/40 rounded-full text-[11px] font-medium flex items-center gap-1.5">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                         <span>Active Live Workspace</span>
                                     </div>
-                                    <span className="px-3 py-1.5 bg-zinc-100 dark:bg-white/5 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 rounded-xl text-[10px] font-bold">
+                                    <span className="px-3 py-1 bg-white dark:bg-white/5 border border-[#E5DFD8] dark:border-zinc-800 text-[#44403C] dark:text-zinc-300 rounded-full text-[11px] font-medium">
                                         Festival Year {activeEdition?.year || '2026'}
                                     </span>
                                     {activeEdition?.isArchived && (
-                                        <span className="px-2.5 py-1.5 bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 rounded-xl text-[10px] font-bold flex items-center gap-1">
+                                        <span className="px-2.5 py-1 bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-800/40 rounded-full text-[11px] font-medium flex items-center gap-1">
                                             <Archive size={11} />
                                             Archived Season
                                         </span>
@@ -828,31 +1098,31 @@ const GeneralSettings: React.FC = () => {
                                 </div>
                                 
                                 <div>
-                                    <div className="flex items-center gap-3">
-                                        <h3 className="text-xl md:text-2xl font-black font-serif text-amazio-primary dark:text-white tracking-tight">
+                                    <div className="flex items-center gap-2.5">
+                                        <h3 className="text-xl font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight">
                                             {activeEdition?.name || 'Amazio Knowledge Fest 2026'}
                                         </h3>
                                         {isManager && activeEdition && (
                                             <button 
                                                 onClick={() => handleOpenEditEditionModal(activeEdition)}
-                                                className="p-1.5 text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white/60 dark:hover:bg-zinc-800 rounded-xl transition-all"
+                                                className="p-1.5 text-stone-400 hover:text-[#385596] dark:hover:text-blue-400 hover:bg-white dark:hover:bg-zinc-800 rounded-full transition-all"
                                                 title="Edit Season Details"
                                             >
-                                                <Edit2 size={15} />
+                                                <Edit2 size={14} />
                                             </button>
                                         )}
                                     </div>
-                                    <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1.5 font-medium leading-relaxed">
+                                    <p className="text-xs text-[#6B645E] dark:text-zinc-400 mt-1 leading-relaxed">
                                         All entries, scores, jury evaluations, tabulation, results, schedules, and analytics in the application are currently scoped exclusively to this edition.
                                     </p>
                                 </div>
                             </div>
 
                             {/* Fast Switch & Management Controls */}
-                            <div className="flex-shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md p-3 rounded-2xl border border-indigo-100 dark:border-zinc-800 shadow-sm">
-                                <div className="px-3 py-1">
-                                    <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400 block">Switch Workspace</span>
-                                    <span className="text-xs font-bold text-amazio-primary dark:text-zinc-200 truncate max-w-[160px] block">
+                            <div className="flex-shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-white dark:bg-zinc-900 p-2.5 rounded-2xl border border-[#DCE5F2] dark:border-zinc-800">
+                                <div className="px-2.5 py-0.5">
+                                    <span className="text-[11px] font-medium text-[#78716C] block">Switch Workspace</span>
+                                    <span className="text-xs font-semibold text-[#1C1917] dark:text-zinc-200 truncate max-w-[160px] block">
                                         Edition {activeEdition?.editionNumber} · {activeEdition?.year}
                                     </span>
                                 </div>
@@ -860,7 +1130,7 @@ const GeneralSettings: React.FC = () => {
                                     value={activeEditionId} 
                                     onChange={(e) => handleSwitchEditionAction(e.target.value)}
                                     disabled={!isManager || isSwitchingEdition !== null}
-                                    className="px-4 py-2.5 bg-indigo-50/80 dark:bg-zinc-800 border border-indigo-200 dark:border-zinc-700 text-indigo-700 dark:text-indigo-300 rounded-xl text-xs font-black uppercase tracking-wider outline-none cursor-pointer hover:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition-all disabled:opacity-50"
+                                    className="px-4 py-2 bg-[#EEF4FF] dark:bg-zinc-800 border border-[#C7D8F5] dark:border-zinc-700 text-[#1E3A6E] dark:text-blue-300 rounded-full text-xs font-medium outline-none cursor-pointer focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15 transition-all disabled:opacity-50"
                                 >
                                     {allEditions.map(ed => (
                                         <option key={ed.id} value={ed.id}>
@@ -872,41 +1142,41 @@ const GeneralSettings: React.FC = () => {
                         </div>
 
                         {/* Live Scoped Metrics Summary */}
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 mt-6 pt-6 border-t border-indigo-100/80 dark:border-zinc-800/80">
-                            <div className="bg-white/85 dark:bg-zinc-900/60 p-4 rounded-2xl border border-indigo-100/70 dark:border-zinc-800 flex items-center gap-3.5 transition-all hover:border-indigo-200 dark:hover:border-zinc-700">
-                                <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400">
-                                    <Users size={17} />
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-5 border-t border-[#DCE5F2] dark:border-zinc-800/80">
+                            <div className="bg-white dark:bg-zinc-900/60 p-3.5 rounded-xl border border-[#EAE4DD] dark:border-zinc-800 flex items-center gap-3">
+                                <div className="p-2 rounded-lg bg-[#EEF4FF] dark:bg-blue-950/50 text-[#385596] dark:text-blue-400">
+                                    <Users size={16} />
                                 </div>
                                 <div>
-                                    <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400 block">Enrolled Teams</span>
-                                    <span className="text-lg font-black text-amazio-primary dark:text-white">{state?.teams?.length || 0}</span>
+                                    <span className="text-[11px] font-medium text-[#78716C] block">Enrolled Teams</span>
+                                    <span className="text-base font-bold text-[#1C1917] dark:text-white">{state?.teams?.length || 0}</span>
                                 </div>
                             </div>
-                            <div className="bg-white/85 dark:bg-zinc-900/60 p-4 rounded-2xl border border-indigo-100/70 dark:border-zinc-800 flex items-center gap-3.5 transition-all hover:border-indigo-200 dark:hover:border-zinc-700">
-                                <div className="p-2.5 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400">
-                                    <UserCheck size={17} />
+                            <div className="bg-white dark:bg-zinc-900/60 p-3.5 rounded-xl border border-[#EAE4DD] dark:border-zinc-800 flex items-center gap-3">
+                                <div className="p-2 rounded-lg bg-[#EEF4FF] dark:bg-purple-950/50 text-[#385596] dark:text-purple-400">
+                                    <UserCheck size={16} />
                                 </div>
                                 <div>
-                                    <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400 block">Delegates Rostered</span>
-                                    <span className="text-lg font-black text-amazio-primary dark:text-white">{state?.participants?.length || 0}</span>
+                                    <span className="text-[11px] font-medium text-[#78716C] block">Delegates</span>
+                                    <span className="text-base font-bold text-[#1C1917] dark:text-white">{state?.participants?.length || 0}</span>
                                 </div>
                             </div>
-                            <div className="bg-white/85 dark:bg-zinc-900/60 p-4 rounded-2xl border border-indigo-100/70 dark:border-zinc-800 flex items-center gap-3.5 transition-all hover:border-indigo-200 dark:hover:border-zinc-700">
-                                <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400">
-                                    <LayoutDashboard size={17} />
+                            <div className="bg-white dark:bg-zinc-900/60 p-3.5 rounded-xl border border-[#EAE4DD] dark:border-zinc-800 flex items-center gap-3">
+                                <div className="p-2 rounded-lg bg-[#EEF4FF] dark:bg-amber-950/50 text-[#385596] dark:text-amber-400">
+                                    <LayoutDashboard size={16} />
                                 </div>
                                 <div>
-                                    <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400 block">Fest Programmes</span>
-                                    <span className="text-lg font-black text-amazio-primary dark:text-white">{state?.items?.length || 0}</span>
+                                    <span className="text-[11px] font-medium text-[#78716C] block">Programmes</span>
+                                    <span className="text-base font-bold text-[#1C1917] dark:text-white">{state?.items?.length || 0}</span>
                                 </div>
                             </div>
-                            <div className="bg-white/85 dark:bg-zinc-900/60 p-4 rounded-2xl border border-indigo-100/70 dark:border-zinc-800 flex items-center gap-3.5 transition-all hover:border-indigo-200 dark:hover:border-zinc-700">
-                                <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
-                                    <Trophy size={17} />
+                            <div className="bg-white dark:bg-zinc-900/60 p-3.5 rounded-xl border border-[#EAE4DD] dark:border-zinc-800 flex items-center gap-3">
+                                <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
+                                    <Trophy size={16} />
                                 </div>
                                 <div>
-                                    <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400 block">Results Declared</span>
-                                    <span className="text-lg font-black text-emerald-600 dark:text-emerald-400">
+                                    <span className="text-[11px] font-medium text-[#78716C] block">Declared</span>
+                                    <span className="text-base font-bold text-emerald-600 dark:text-emerald-400">
                                         {(state?.results || []).filter(r => r.status === ResultStatus.DECLARED).length}
                                     </span>
                                 </div>
@@ -915,15 +1185,14 @@ const GeneralSettings: React.FC = () => {
                     </div>
 
                     {/* Directory & Management Controls Toolbar */}
-                    <div className="space-y-4 pt-2">
-                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 px-1">
-                            <div className="flex items-center gap-2.5">
-                                <Sparkles size={16} className="text-indigo-500" />
-                                <h4 className="text-xs font-black uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+                    <div className="space-y-4 pt-1">
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                            <div className="flex items-center gap-2">
+                                <h4 className="text-sm font-semibold text-amazio-primary dark:text-rose-500">
                                     All Registered Editions ({allEditions.length})
                                 </h4>
-                                <span className="text-zinc-300 dark:text-zinc-700 font-bold">·</span>
-                                <span className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium">
+                                <span className="text-stone-300 dark:text-zinc-700">·</span>
+                                <span className="text-xs text-[#6B645E] dark:text-zinc-400">
                                     {activeCount} active · {archivedCount} archived
                                 </span>
                             </div>
@@ -931,14 +1200,14 @@ const GeneralSettings: React.FC = () => {
                             {/* Search & Segmented Filter Bar */}
                             <div className="flex flex-wrap items-center gap-2.5">
                                 {/* Filter Tabs Segmented Control */}
-                                <div className="flex items-center bg-zinc-100 dark:bg-zinc-900 p-1 rounded-xl border border-zinc-200/80 dark:border-zinc-800 text-xs">
+                                <div className="flex items-center bg-[#FAF6F2] dark:bg-zinc-900 p-1 rounded-full border border-[#E5DFD8] dark:border-zinc-800 text-xs">
                                     <button 
                                         type="button"
                                         onClick={() => setEditionFilterTab('all')}
-                                        className={`px-3 py-1.5 rounded-lg font-bold text-[11px] transition-all ${
+                                        className={`px-3 py-1 rounded-full font-medium text-xs transition-all ${
                                             editionFilterTab === 'all' 
-                                                ? 'bg-white dark:bg-zinc-800 text-indigo-600 dark:text-indigo-400 shadow-sm' 
-                                                : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
+                                                ? 'bg-white dark:bg-zinc-800 text-[#385596] dark:text-blue-400 shadow-xs' 
+                                                : 'text-[#6B645E] hover:text-[#1C1917] dark:hover:text-zinc-200'
                                         }`}
                                     >
                                         All ({allEditions.length})
@@ -946,10 +1215,10 @@ const GeneralSettings: React.FC = () => {
                                     <button 
                                         type="button"
                                         onClick={() => setEditionFilterTab('active')}
-                                        className={`px-3 py-1.5 rounded-lg font-bold text-[11px] transition-all ${
+                                        className={`px-3 py-1 rounded-full font-medium text-xs transition-all ${
                                             editionFilterTab === 'active' 
-                                                ? 'bg-white dark:bg-zinc-800 text-emerald-600 dark:text-emerald-400 shadow-sm' 
-                                                : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
+                                                ? 'bg-white dark:bg-zinc-800 text-emerald-600 dark:text-emerald-400 shadow-xs' 
+                                                : 'text-[#6B645E] hover:text-[#1C1917] dark:hover:text-zinc-200'
                                         }`}
                                     >
                                         Active ({activeCount})
@@ -957,10 +1226,10 @@ const GeneralSettings: React.FC = () => {
                                     <button 
                                         type="button"
                                         onClick={() => setEditionFilterTab('archived')}
-                                        className={`px-3 py-1.5 rounded-lg font-bold text-[11px] transition-all ${
+                                        className={`px-3 py-1 rounded-full font-medium text-xs transition-all ${
                                             editionFilterTab === 'archived' 
-                                                ? 'bg-white dark:bg-zinc-800 text-amber-600 dark:text-amber-400 shadow-sm' 
-                                                : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
+                                                ? 'bg-white dark:bg-zinc-800 text-amber-600 dark:text-amber-400 shadow-xs' 
+                                                : 'text-[#6B645E] hover:text-[#1C1917] dark:hover:text-zinc-200'
                                         }`}
                                     >
                                         Archived ({archivedCount})
@@ -969,18 +1238,18 @@ const GeneralSettings: React.FC = () => {
 
                                 {/* Real-time Search Input */}
                                 <div className="relative">
-                                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
+                                    <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" />
                                     <input 
                                         type="text" 
                                         value={editionSearchQuery}
                                         onChange={(e) => setEditionSearchQuery(e.target.value)}
                                         placeholder="Search editions..."
-                                        className="pl-8.5 pr-8 py-1.5 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs font-medium text-zinc-800 dark:text-zinc-200 placeholder-zinc-400 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all w-44 sm:w-56"
+                                        className="pl-9 pr-8 py-1.5 bg-white dark:bg-zinc-900 border border-[#E4DDD5] dark:border-zinc-800 rounded-full text-xs font-medium text-[#1C1917] dark:text-zinc-200 placeholder-[#8E857E] outline-none focus:bg-[#EEF4FF]/50 focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15 transition-all w-44 sm:w-52"
                                     />
                                     {editionSearchQuery && (
                                         <button 
                                             onClick={() => setEditionSearchQuery('')}
-                                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
+                                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 dark:hover:text-zinc-200"
                                         >
                                             <X size={13} />
                                         </button>
@@ -991,12 +1260,12 @@ const GeneralSettings: React.FC = () => {
 
                         {/* Available Editions Grid */}
                         {filteredEditions.length === 0 ? (
-                            <div className="p-8 text-center bg-zinc-50/50 dark:bg-zinc-900/30 rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-800">
-                                <Layers size={28} className="mx-auto text-zinc-300 dark:text-zinc-700 mb-2" />
-                                <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400">No festival editions match your filters.</p>
+                            <div className="p-8 text-center bg-[#FAF8F6] dark:bg-zinc-900/30 rounded-2xl border border-dashed border-[#E4DDD5] dark:border-zinc-800">
+                                <Layers size={28} className="mx-auto text-stone-300 dark:text-zinc-700 mb-2" />
+                                <p className="text-xs font-medium text-[#6B645E] dark:text-zinc-400">No festival editions match your filters.</p>
                                 <button 
                                     onClick={() => { setEditionSearchQuery(''); setEditionFilterTab('all'); }}
-                                    className="mt-2 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
+                                    className="mt-2 text-xs font-medium text-[#385596] dark:text-blue-400 hover:underline"
                                 >
                                     Reset search filters
                                 </button>
@@ -1010,31 +1279,31 @@ const GeneralSettings: React.FC = () => {
                                     return (
                                         <div 
                                             key={ed.id}
-                                            className={`p-5 rounded-2xl border transition-all duration-200 flex flex-col justify-between gap-4.5 ${
+                                            className={`p-5 rounded-2xl border transition-all duration-200 flex flex-col justify-between gap-4 ${
                                                 isActive 
-                                                    ? 'bg-white dark:bg-[#141815] border-indigo-500/70 dark:border-indigo-500/60 shadow-md ring-1 ring-indigo-500/20' 
-                                                    : 'bg-zinc-50/80 dark:bg-[#111412]/80 border-zinc-200 dark:border-zinc-800/80 hover:border-indigo-200 dark:hover:border-zinc-700 hover:shadow-sm'
+                                                    ? 'bg-white dark:bg-[#141815] border-[#385596]/50 dark:border-blue-500/60 shadow-xs ring-1 ring-[#385596]/15' 
+                                                    : 'bg-[#FAF8F6] dark:bg-[#111412]/80 border-[#EAE4DD] dark:border-zinc-800/80 hover:border-[#D5CCC2] dark:hover:border-zinc-700'
                                             }`}
                                         >
                                             <div className="space-y-2.5">
                                                 {/* Header row with badges */}
                                                 <div className="flex items-start justify-between gap-2.5">
-                                                    <div className="flex items-center gap-2">
-                                                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-serif font-black text-xs ${
+                                                    <div className="flex items-center gap-2.5">
+                                                        <div className={`w-8 h-8 rounded-full flex items-center justify-center font-serif font-bold text-xs ${
                                                             isActive 
-                                                                ? 'bg-indigo-600 text-white shadow-sm' 
-                                                                : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
+                                                                ? 'bg-[#385596] text-white' 
+                                                                : 'bg-[#EDE7E0] dark:bg-zinc-800 text-[#44403C] dark:text-zinc-300'
                                                         }`}>
                                                             {toRoman(ed.editionNumber)}
                                                         </div>
                                                         <div>
                                                             <div className="flex items-center gap-1.5">
-                                                                <span className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                                                                <span className="text-xs font-semibold text-[#385596] dark:text-blue-400">
                                                                     Edition {ed.editionNumber}
                                                                 </span>
-                                                                <span className="text-zinc-300 dark:text-zinc-700 font-bold">·</span>
-                                                                <span className="text-[10px] font-bold text-zinc-500 dark:text-zinc-400">
-                                                                    Year {ed.year}
+                                                                <span className="text-stone-300 dark:text-zinc-700">·</span>
+                                                                <span className="text-xs text-[#6B645E] dark:text-zinc-400">
+                                                                    {ed.year}
                                                                 </span>
                                                             </div>
                                                         </div>
@@ -1042,20 +1311,20 @@ const GeneralSettings: React.FC = () => {
 
                                                     <div className="flex items-center gap-1.5 flex-shrink-0">
                                                         {isActive && (
-                                                            <span className="px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50 rounded-xl text-[9px] font-black uppercase tracking-widest flex items-center gap-1">
-                                                                <Check size={11} strokeWidth={3} />
+                                                            <span className="px-2.5 py-0.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50 rounded-full text-[11px] font-medium flex items-center gap-1">
+                                                                <Check size={11} strokeWidth={2.5} />
                                                                 <span>Current</span>
                                                             </span>
                                                         )}
                                                         {ed.isArchived && (
-                                                            <span className="px-2 py-1 bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-900/40 rounded-xl text-[9px] font-black uppercase tracking-wider flex items-center gap-1">
+                                                            <span className="px-2.5 py-0.5 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-900/40 rounded-full text-[11px] font-medium flex items-center gap-1">
                                                                 <Archive size={10} />
                                                                 <span>Archived</span>
                                                             </span>
                                                         )}
                                                         {ed.id === 'edition_1' && (
-                                                            <span className="px-2 py-1 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 text-[9px] font-black uppercase tracking-wider border border-blue-200/60 dark:border-blue-900/40">
-                                                                Historical Base
+                                                            <span className="px-2.5 py-0.5 rounded-full bg-[#EEF4FF] dark:bg-blue-950/40 text-[#385596] dark:text-blue-400 text-[11px] font-medium border border-[#D4E2F7] dark:border-blue-900/40">
+                                                                Base
                                                             </span>
                                                         )}
                                                     </div>
@@ -1063,10 +1332,10 @@ const GeneralSettings: React.FC = () => {
 
                                                 {/* Title & info */}
                                                 <div>
-                                                    <h4 className="text-base font-bold text-amazio-primary dark:text-white tracking-tight">
+                                                    <h4 className="text-base font-bold text-[#1C1917] dark:text-white tracking-tight">
                                                         {ed.name}
                                                     </h4>
-                                                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">
+                                                    <p className="text-xs text-[#6B645E] dark:text-zinc-400 mt-1">
                                                         {isActive 
                                                             ? 'Active live workspace for tabulation and scoring' 
                                                             : ed.isArchived 
@@ -1077,34 +1346,34 @@ const GeneralSettings: React.FC = () => {
                                             </div>
 
                                             {/* Action bar */}
-                                            <div className="flex items-center justify-between pt-3.5 border-t border-zinc-100 dark:border-zinc-800/60 mt-auto text-[10px]">
+                                            <div className="flex items-center justify-between pt-3 border-t border-[#EAE4DD] dark:border-zinc-800/60 mt-auto text-xs">
                                                 <div>
                                                     {isActive ? (
-                                                        <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1 text-[11px]">
+                                                        <span className="text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1.5">
                                                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                                             Active Workspace
                                                         </span>
                                                     ) : (
-                                                        <span className="text-zinc-400 font-medium">
+                                                        <span className="text-[#78716C]">
                                                             {ed.isArchived ? 'Historical Archive' : 'Standalone Season'}
                                                         </span>
                                                     )}
                                                 </div>
 
-                                                <div className="flex items-center gap-2">
+                                                <div className="flex items-center gap-1.5">
                                                     {/* Switch Button */}
                                                     {!isActive && isManager && (
                                                         <button 
                                                             onClick={() => handleSwitchEditionAction(ed.id)}
                                                             disabled={isSwitchingThis}
-                                                            className="px-3 py-1.5 bg-white dark:bg-zinc-800 hover:bg-indigo-600 hover:text-white text-amazio-primary dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all shadow-sm flex items-center gap-1.5 disabled:opacity-50"
+                                                            className="px-3 py-1.5 bg-white dark:bg-zinc-800 hover:bg-[#385596] hover:text-white text-[#1C1917] dark:text-zinc-200 border border-[#E5DFD8] dark:border-zinc-700 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 disabled:opacity-50"
                                                         >
                                                             {isSwitchingThis ? (
                                                                 <RefreshCw size={11} className="animate-spin" />
                                                             ) : (
                                                                 <RotateCcw size={11} />
                                                             )}
-                                                            <span>Switch Season</span>
+                                                            <span>Switch</span>
                                                         </button>
                                                     )}
 
@@ -1112,7 +1381,7 @@ const GeneralSettings: React.FC = () => {
                                                     {isManager && (
                                                         <button 
                                                             onClick={() => handleOpenEditEditionModal(ed)}
-                                                            className="p-1.5 text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-xl transition-all"
+                                                            className="p-1.5 text-stone-400 hover:text-[#385596] dark:hover:text-blue-400 hover:bg-stone-100 dark:hover:bg-white/5 rounded-full transition-all"
                                                             title="Edit Edition Information"
                                                         >
                                                             <Edit2 size={13} />
@@ -1123,10 +1392,10 @@ const GeneralSettings: React.FC = () => {
                                                     {isManager && (
                                                         <button 
                                                             onClick={() => handleToggleArchiveEdition(ed)}
-                                                            className={`p-1.5 rounded-xl transition-all ${
+                                                            className={`p-1.5 rounded-full transition-all ${
                                                                 ed.isArchived 
                                                                     ? 'text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/30' 
-                                                                    : 'text-zinc-400 hover:text-amber-600 hover:bg-zinc-100 dark:hover:bg-white/5'
+                                                                    : 'text-stone-400 hover:text-amber-600 hover:bg-stone-100 dark:hover:bg-white/5'
                                                             }`}
                                                             title={ed.isArchived ? "Unarchive Season" : "Archive Season"}
                                                         >
@@ -1138,7 +1407,7 @@ const GeneralSettings: React.FC = () => {
                                                     {!isActive && ed.id !== 'edition_1' && isManager && (
                                                         <button 
                                                             onClick={() => handleDeleteEditionAction(ed.id, ed.name)}
-                                                            className="p-1.5 text-zinc-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl transition-all"
+                                                            className="p-1.5 text-stone-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-full transition-all"
                                                             title="Delete Edition"
                                                         >
                                                             <Trash2 size={13} />
@@ -1166,51 +1435,68 @@ const GeneralSettings: React.FC = () => {
                         {renderFestivalEditionsCard()}
 
                         {/* Institution Core */}
-                        <Card title="Institution Core" action={isEditingInst ? <button onClick={handleSaveInst} className="p-2 text-emerald-600 bg-emerald-50 dark:bg-emerald-900/30 rounded-lg border border-emerald-200 dark:border-emerald-800 transition-colors"><Check size={20}/></button> : <button onClick={() => setIsEditingInst(true)} className="p-2 text-zinc-400 hover:text-indigo-500 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-lg transition-colors"><Edit2 size={18}/></button>}>
-                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                                <div className="lg:col-span-2 space-y-6">
+                        <Card 
+                            title="Institution Core" 
+                            action={
+                                isEditingInst ? (
+                                    <button onClick={handleSaveInst} className="px-4 py-1.5 text-white bg-[#385596] hover:bg-[#2E467D] rounded-full text-xs font-medium flex items-center gap-1.5 transition-colors">
+                                        <Check size={14}/> Save Changes
+                                    </button>
+                                ) : (
+                                    <button 
+                                        onClick={handleEditInstClick} 
+                                        title={protectedEdits.institutionCore ? "Admin access code required" : "Edit Institution Core"}
+                                        className="px-4 py-1.5 text-[#292524] dark:text-zinc-200 bg-[#FAF8F6] dark:bg-zinc-800 hover:bg-[#F2EDE7] border border-[#E5DFD8] dark:border-zinc-700 rounded-full text-xs font-medium flex items-center gap-1.5 transition-colors"
+                                    >
+                                        {protectedEdits.institutionCore ? <Lock size={12} className="text-[#385596] dark:text-blue-400" /> : <Edit2 size={13}/>} Edit
+                                    </button>
+                                )
+                            }
+                        >
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                <div className="lg:col-span-2 space-y-5">
                                     <div>
-                                        <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1">Legal Name</label>
+                                        <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Legal Name</label>
                                         <input 
                                             type="text" 
                                             value={instData.name} 
                                             onChange={e => setInstData({...instData, name: e.target.value})} 
                                             disabled={!isEditingInst} 
-                                            className="w-full p-4 bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-zinc-800 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all disabled:opacity-50"
+                                            className={`w-full px-4 py-2.5 border rounded-full text-sm font-medium outline-none transition-all ${isEditingInst ? 'bg-white dark:bg-black/20 border-[#DCE5F2] dark:border-zinc-700 focus:bg-[#EEF4FF]/60 focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15' : 'bg-[#FAF8F6] dark:bg-black/20 border-[#EAE4DD] dark:border-zinc-800 text-[#78716C] cursor-not-allowed'}`}
                                             placeholder="Official Institution Name"
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1">Postal Address</label>
+                                        <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Postal Address</label>
                                         <textarea 
                                             rows={2}
                                             value={instData.address} 
                                             onChange={e => setInstData({...instData, address: e.target.value})} 
                                             disabled={!isEditingInst} 
-                                            className="w-full p-4 bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-zinc-800 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all disabled:opacity-50 resize-none"
+                                            className={`w-full px-4 py-3 border rounded-2xl text-sm font-medium outline-none transition-all resize-none ${isEditingInst ? 'bg-white dark:bg-black/20 border-[#DCE5F2] dark:border-zinc-700 focus:bg-[#EEF4FF]/60 focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15' : 'bg-[#FAF8F6] dark:bg-black/20 border-[#EAE4DD] dark:border-zinc-800 text-[#78716C] cursor-not-allowed'}`}
                                             placeholder="Full Postal Address"
                                         />
                                     </div>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                                         <div>
-                                            <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1">Email</label>
+                                            <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Email</label>
                                             <input 
                                                 type="email" 
                                                 value={instData.email} 
                                                 onChange={e => setInstData({...instData, email: e.target.value})} 
                                                 disabled={!isEditingInst} 
-                                                className="w-full p-4 bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-zinc-800 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all disabled:opacity-50"
+                                                className={`w-full px-4 py-2.5 border rounded-full text-sm font-medium outline-none transition-all ${isEditingInst ? 'bg-white dark:bg-black/20 border-[#DCE5F2] dark:border-zinc-700 focus:bg-[#EEF4FF]/60 focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15' : 'bg-[#FAF8F6] dark:bg-black/20 border-[#EAE4DD] dark:border-zinc-800 text-[#78716C] cursor-not-allowed'}`}
                                                 placeholder="contact@institution.com"
                                             />
                                         </div>
                                         <div>
-                                            <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1">Contact No</label>
+                                            <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Contact No</label>
                                             <input 
                                                 type="tel" 
                                                 value={instData.contactNumber} 
                                                 onChange={e => setInstData({...instData, contactNumber: e.target.value})} 
                                                 disabled={!isEditingInst} 
-                                                className="w-full p-4 bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-zinc-800 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all disabled:opacity-50"
+                                                className={`w-full px-4 py-2.5 border rounded-full text-sm font-medium outline-none transition-all ${isEditingInst ? 'bg-white dark:bg-black/20 border-[#DCE5F2] dark:border-zinc-700 focus:bg-[#EEF4FF]/60 focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15' : 'bg-[#FAF8F6] dark:bg-black/20 border-[#EAE4DD] dark:border-zinc-800 text-[#78716C] cursor-not-allowed'}`}
                                                 placeholder="+91 XXXXXXXXXX"
                                             />
                                         </div>
@@ -1218,7 +1504,7 @@ const GeneralSettings: React.FC = () => {
                                 </div>
                                 <div className="lg:col-span-1 h-full">
                                     <div className="h-full flex flex-col">
-                                        <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1">Institutional Emblem</label>
+                                        <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Institutional Emblem</label>
                                         <div className="flex-grow">
                                             <ImageUpload 
                                                 label="" 
@@ -1234,62 +1520,79 @@ const GeneralSettings: React.FC = () => {
                         </Card>
 
                         {/* Event Branding */}
-                        <Card title="Event Branding" action={isEditingOrg ? <button onClick={handleSaveOrg} className="p-2 text-emerald-600 bg-emerald-50 dark:bg-emerald-900/30 rounded-lg border border-emerald-200 dark:border-emerald-800 transition-colors"><Check size={20}/></button> : <button onClick={() => setIsEditingOrg(true)} className="p-2 text-zinc-400 hover:text-indigo-500 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-lg transition-colors"><Edit2 size={18}/></button>}>
-                            <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-                                <div className="lg:col-span-2 space-y-6">
+                        <Card 
+                            title="Event Branding" 
+                            action={
+                                isEditingOrg ? (
+                                    <button onClick={handleSaveOrg} className="px-4 py-1.5 text-white bg-[#385596] hover:bg-[#2E467D] rounded-full text-xs font-medium flex items-center gap-1.5 transition-colors">
+                                        <Check size={14}/> Save Changes
+                                    </button>
+                                ) : (
+                                    <button 
+                                        onClick={handleEditOrgClick} 
+                                        title={protectedEdits.eventBranding ? "Admin access code required" : "Edit Event Branding"}
+                                        className="px-4 py-1.5 text-[#292524] dark:text-zinc-200 bg-[#FAF8F6] dark:bg-zinc-800 hover:bg-[#F2EDE7] border border-[#E5DFD8] dark:border-zinc-700 rounded-full text-xs font-medium flex items-center gap-1.5 transition-colors"
+                                    >
+                                        {protectedEdits.eventBranding ? <Lock size={12} className="text-[#385596] dark:text-blue-400" /> : <Edit2 size={13}/>} Edit
+                                    </button>
+                                )
+                            }
+                        >
+                            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                                <div className="lg:col-span-2 space-y-5">
                                     <div>
-                                        <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1">Main Branding Title</label>
+                                        <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Main Branding Title</label>
                                         <input 
                                             type="text" 
                                             value={orgData.branding?.eventName || ''} 
                                             onChange={e => setOrgData(prev => ({...prev, branding: {...(prev.branding || {}), eventName: e.target.value}}))} 
                                             disabled={!isEditingOrg} 
-                                            className="w-full p-4 bg-emerald-50/30 dark:bg-emerald-900/10 border border-emerald-200 dark:border-emerald-800 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all disabled:opacity-50"
+                                            className={`w-full px-4 py-2.5 border rounded-full text-sm font-medium outline-none transition-all ${isEditingOrg ? 'bg-[#EEF4FF] dark:bg-blue-950/20 border-[#C7D8F5] dark:border-blue-800 focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15' : 'bg-[#FAF8F6] dark:bg-black/20 border-[#EAE4DD] dark:border-zinc-800 text-[#78716C] cursor-not-allowed'}`}
                                             placeholder="Primary heading for reports"
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1">Festival Theme Title</label>
+                                        <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Festival Theme Title</label>
                                         <input 
                                             type="text" 
                                             value={orgData.heading} 
                                             onChange={e => setOrgData({...orgData, heading: e.target.value})} 
                                             disabled={!isEditingOrg} 
-                                            className="w-full p-4 bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-zinc-800 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all disabled:opacity-50"
+                                            className={`w-full px-4 py-2.5 border rounded-full text-sm font-medium outline-none transition-all ${isEditingOrg ? 'bg-white dark:bg-black/20 border-[#DCE5F2] dark:border-zinc-700 focus:bg-[#EEF4FF]/60 focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15' : 'bg-[#FAF8F6] dark:bg-black/20 border-[#EAE4DD] dark:border-zinc-800 text-[#78716C] cursor-not-allowed'}`}
                                             placeholder="e.g. AMAZIO 2026"
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1">Branding Subtitle / Description</label>
+                                        <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Branding Subtitle / Description</label>
                                         <input 
                                             type="text" 
                                             value={orgData.branding?.description || ''} 
                                             onChange={e => setOrgData(prev => ({...prev, branding: {...(prev.branding || {}), description: e.target.value}}))} 
                                             disabled={!isEditingOrg} 
-                                            className="w-full p-4 bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-zinc-800 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all disabled:opacity-50"
+                                            className={`w-full px-4 py-2.5 border rounded-full text-sm font-medium outline-none transition-all ${isEditingOrg ? 'bg-white dark:bg-black/20 border-[#DCE5F2] dark:border-zinc-700 focus:bg-[#EEF4FF]/60 focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15' : 'bg-[#FAF8F6] dark:bg-black/20 border-[#EAE4DD] dark:border-zinc-800 text-[#78716C] cursor-not-allowed'}`}
                                             placeholder="Secondary subtitle for reports"
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1">Organizing Body</label>
+                                        <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Organizing Body</label>
                                         <input 
                                             type="text" 
                                             value={orgData.organizingTeam} 
                                             onChange={e => setOrgData({...orgData, organizingTeam: e.target.value})} 
                                             disabled={!isEditingOrg} 
-                                            className="w-full p-4 bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-zinc-800 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all disabled:opacity-50"
+                                            className={`w-full px-4 py-2.5 border rounded-full text-sm font-medium outline-none transition-all ${isEditingOrg ? 'bg-white dark:bg-black/20 border-[#DCE5F2] dark:border-zinc-700 focus:bg-[#EEF4FF]/60 focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15' : 'bg-[#FAF8F6] dark:bg-black/20 border-[#EAE4DD] dark:border-zinc-800 text-[#78716C] cursor-not-allowed'}`}
                                             placeholder="e.g. Student's Union 2024"
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1 flex items-center gap-2">Main Event Dates <Calendar size={12}/></label>
-                                        <div className={`w-full p-2 bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-zinc-800 rounded-2xl ${!isEditingOrg ? 'opacity-50 pointer-events-none' : ''}`}>
-                                            <div className="flex flex-wrap gap-2 mb-2">
+                                        <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5 flex items-center gap-2">Main Event Dates <Calendar size={13}/></label>
+                                        <div className={`w-full p-2.5 bg-[#FAF8F6] dark:bg-black/20 border border-[#EAE4DD] dark:border-zinc-800 rounded-2xl ${!isEditingOrg ? 'opacity-60 pointer-events-none' : ''}`}>
+                                            <div className="flex flex-wrap gap-2 mb-1">
                                                 {(orgData.eventDates || []).map((date, idx) => (
-                                                    <div key={idx} className="flex items-center gap-2 pl-3 pr-2 py-1.5 bg-zinc-200 dark:bg-zinc-800 rounded-lg text-xs font-bold text-zinc-700 dark:text-zinc-300 border border-zinc-300 dark:border-zinc-700">
+                                                    <div key={idx} className="flex items-center gap-2 pl-3 pr-2 py-1 bg-white dark:bg-zinc-800 rounded-full text-xs font-medium text-[#292524] dark:text-zinc-300 border border-[#E5DFD8] dark:border-zinc-700">
                                                         {date}
                                                         {isEditingOrg && (
-                                                            <button onClick={() => handleRemoveEventDate(date)} className="p-0.5 rounded-full hover:bg-zinc-300 dark:hover:bg-zinc-600 transition-colors">
+                                                            <button onClick={() => handleRemoveEventDate(date)} className="p-0.5 rounded-full hover:bg-stone-200 dark:hover:bg-zinc-600 transition-colors">
                                                                 <X size={12} />
                                                             </button>
                                                         )}
@@ -1298,29 +1601,29 @@ const GeneralSettings: React.FC = () => {
                                                 {isEditingOrg && (
                                                     <input 
                                                         type="date" 
-                                                        className="bg-transparent border-none text-xs font-bold text-zinc-500 focus:ring-0 outline-none h-8"
+                                                        className="bg-transparent border-none text-xs font-medium text-stone-600 focus:ring-0 outline-none h-8"
                                                         onChange={(e) => { handleAddEventDate(e.target.value); e.target.value = ''; }} 
                                                     />
                                                 )}
                                             </div>
-                                            {orgData.eventDates.length === 0 && <p className="text-[10px] text-zinc-400 italic px-2 pb-1">Add all main festival days to highlight them on generated posters.</p>}
+                                            {orgData.eventDates.length === 0 && <p className="text-xs text-[#78716C] px-2 pb-1">Add all main festival days to highlight them on generated posters.</p>}
                                         </div>
                                     </div>
                                     <div>
-                                        <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1">Dashboard Tagline</label>
+                                        <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Dashboard Tagline</label>
                                         <textarea 
                                             rows={2}
                                             value={orgData.description} 
                                             onChange={e => setOrgData({...orgData, description: e.target.value})} 
                                             disabled={!isEditingOrg} 
-                                            className="w-full p-4 bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-zinc-800 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all disabled:opacity-50 resize-none"
+                                            className={`w-full px-4 py-3 border rounded-2xl text-sm font-medium outline-none transition-all resize-none ${isEditingOrg ? 'bg-white dark:bg-black/20 border-[#DCE5F2] dark:border-zinc-700 focus:bg-[#EEF4FF]/60 focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15' : 'bg-[#FAF8F6] dark:bg-black/20 border-[#EAE4DD] dark:border-zinc-800 text-[#78716C] cursor-not-allowed'}`}
                                             placeholder="Short tagline or motto..."
                                         />
                                     </div>
                                 </div>
                                 <div className="lg:col-span-1 h-full">
                                     <div className="h-full flex flex-col">
-                                        <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1">Logo (Light Theme / Watermark)</label>
+                                        <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Logo (Light Theme)</label>
                                         <div className="flex-grow">
                                             <ImageUpload 
                                                 label="" 
@@ -1334,7 +1637,7 @@ const GeneralSettings: React.FC = () => {
                                 </div>
                                 <div className="lg:col-span-1 h-full">
                                     <div className="h-full flex flex-col">
-                                        <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1">Logo (Dark Theme)</label>
+                                        <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Logo (Dark Theme)</label>
                                         <div className="flex-grow">
                                             <ImageUpload 
                                                 label="" 
@@ -1350,41 +1653,58 @@ const GeneralSettings: React.FC = () => {
                         </Card>
 
                         {/* Home Page (Landing View) */}
-                        <Card title="Home Page (Landing View)" action={isEditingHome ? <button onClick={handleSaveHome} className="p-2 text-emerald-600 bg-emerald-50 dark:bg-emerald-900/30 rounded-lg border border-emerald-200 dark:border-emerald-800 transition-colors"><Check size={20}/></button> : <button onClick={() => setIsEditingHome(true)} className="p-2 text-zinc-400 hover:text-indigo-500 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-lg transition-colors"><Edit2 size={18}/></button>}>
-                            <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-                                <div className="lg:col-span-3 space-y-6">
+                        <Card 
+                            title="Home Page (Landing View)" 
+                            action={
+                                isEditingHome ? (
+                                    <button onClick={handleSaveHome} className="px-4 py-1.5 text-white bg-[#385596] hover:bg-[#2E467D] rounded-full text-xs font-medium flex items-center gap-1.5 transition-colors">
+                                        <Check size={14}/> Save Changes
+                                    </button>
+                                ) : (
+                                    <button 
+                                        onClick={handleEditHomeClick} 
+                                        title={protectedEdits.homePage ? "Admin access code required" : "Edit Home Page"}
+                                        className="px-4 py-1.5 text-[#292524] dark:text-zinc-200 bg-[#FAF8F6] dark:bg-zinc-800 hover:bg-[#F2EDE7] border border-[#E5DFD8] dark:border-zinc-700 rounded-full text-xs font-medium flex items-center gap-1.5 transition-colors"
+                                    >
+                                        {protectedEdits.homePage ? <Lock size={12} className="text-[#385596] dark:text-blue-400" /> : <Edit2 size={13}/>} Edit
+                                    </button>
+                                )
+                            }
+                        >
+                            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                                <div className="lg:col-span-3 space-y-5">
                                     {/* Top Badges and Titles */}
-                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
                                         <div>
-                                            <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1">Theme Tagline / Badge</label>
+                                            <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Theme Tagline / Badge</label>
                                             <input 
                                                 type="text" 
                                                 value={homeData.badgeText} 
                                                 onChange={e => setHomeData({...homeData, badgeText: e.target.value})} 
                                                 disabled={!isEditingHome} 
-                                                className="w-full p-4 bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-zinc-800 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all disabled:opacity-50"
+                                                className={`w-full px-4 py-2.5 border rounded-full text-sm font-medium outline-none transition-all ${isEditingHome ? 'bg-white dark:bg-black/20 border-[#DCE5F2] dark:border-zinc-700 focus:bg-[#EEF4FF]/60 focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15' : 'bg-[#FAF8F6] dark:bg-black/20 border-[#EAE4DD] dark:border-zinc-800 text-[#78716C] cursor-not-allowed'}`}
                                                 placeholder="e.g. The Rooted Tree"
                                             />
                                         </div>
                                         <div>
-                                            <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1">Edition Tag</label>
+                                            <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Edition Tag</label>
                                             <input 
                                                 type="text" 
                                                 value={homeData.editionText} 
                                                 onChange={e => setHomeData({...homeData, editionText: e.target.value})} 
                                                 disabled={!isEditingHome} 
-                                                className="w-full p-4 bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-zinc-800 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all disabled:opacity-50"
+                                                className={`w-full px-4 py-2.5 border rounded-full text-sm font-medium outline-none transition-all ${isEditingHome ? 'bg-white dark:bg-black/20 border-[#DCE5F2] dark:border-zinc-700 focus:bg-[#EEF4FF]/60 focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15' : 'bg-[#FAF8F6] dark:bg-black/20 border-[#EAE4DD] dark:border-zinc-800 text-[#78716C] cursor-not-allowed'}`}
                                                 placeholder="e.g. 2026 EDITION"
                                             />
                                         </div>
                                         <div>
-                                            <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1">Hero Title (Fallback)</label>
+                                            <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Hero Title (Fallback)</label>
                                             <input 
                                                 type="text" 
                                                 value={homeData.heroTitle} 
                                                 onChange={e => setHomeData({...homeData, heroTitle: e.target.value})} 
                                                 disabled={!isEditingHome} 
-                                                className="w-full p-4 bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-zinc-800 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all disabled:opacity-50"
+                                                className={`w-full px-4 py-2.5 border rounded-full text-sm font-medium outline-none transition-all ${isEditingHome ? 'bg-white dark:bg-black/20 border-[#DCE5F2] dark:border-zinc-700 focus:bg-[#EEF4FF]/60 focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15' : 'bg-[#FAF8F6] dark:bg-black/20 border-[#EAE4DD] dark:border-zinc-800 text-[#78716C] cursor-not-allowed'}`}
                                                 placeholder="e.g. AMAZIO"
                                             />
                                         </div>
@@ -1392,49 +1712,49 @@ const GeneralSettings: React.FC = () => {
 
                                     {/* Slogan and Description */}
                                     <div>
-                                        <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1">Hero Quote / Slogan</label>
+                                        <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Hero Quote / Slogan</label>
                                         <input 
                                             type="text" 
                                             value={homeData.heroQuote} 
                                             onChange={e => setHomeData({...homeData, heroQuote: e.target.value})} 
                                             disabled={!isEditingHome} 
-                                            className="w-full p-4 bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-zinc-800 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all disabled:opacity-50"
+                                            className={`w-full px-4 py-2.5 border rounded-full text-sm font-medium outline-none transition-all ${isEditingHome ? 'bg-white dark:bg-black/20 border-[#DCE5F2] dark:border-zinc-700 focus:bg-[#EEF4FF]/60 focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15' : 'bg-[#FAF8F6] dark:bg-black/20 border-[#EAE4DD] dark:border-zinc-800 text-[#78716C] cursor-not-allowed'}`}
                                             placeholder='e.g. "Where Art Meets Orchestration"'
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1">Welcome Text / Description</label>
+                                        <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Welcome Text / Description</label>
                                         <textarea 
                                             rows={2}
                                             value={homeData.heroDescription} 
                                             onChange={e => setHomeData({...homeData, heroDescription: e.target.value})} 
                                             disabled={!isEditingHome} 
-                                            className="w-full p-4 bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-zinc-800 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all disabled:opacity-50 resize-none"
+                                            className={`w-full px-4 py-3 border rounded-2xl text-sm font-medium outline-none transition-all resize-none ${isEditingHome ? 'bg-white dark:bg-black/20 border-[#DCE5F2] dark:border-zinc-700 focus:bg-[#EEF4FF]/60 focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15' : 'bg-[#FAF8F6] dark:bg-black/20 border-[#EAE4DD] dark:border-zinc-800 text-[#78716C] cursor-not-allowed'}`}
                                             placeholder="Welcome message paragraph for visitors..."
                                         />
                                     </div>
 
                                     {/* Portal Titles */}
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                                         <div>
-                                            <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1">Operator Portal Title</label>
+                                            <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Operator Portal Title</label>
                                             <input 
                                                 type="text" 
                                                 value={homeData.portalTitle} 
                                                 onChange={e => setHomeData({...homeData, portalTitle: e.target.value})} 
                                                 disabled={!isEditingHome} 
-                                                className="w-full p-4 bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-zinc-800 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all disabled:opacity-50"
+                                                className={`w-full px-4 py-2.5 border rounded-full text-sm font-medium outline-none transition-all ${isEditingHome ? 'bg-white dark:bg-black/20 border-[#DCE5F2] dark:border-zinc-700 focus:bg-[#EEF4FF]/60 focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15' : 'bg-[#FAF8F6] dark:bg-black/20 border-[#EAE4DD] dark:border-zinc-800 text-[#78716C] cursor-not-allowed'}`}
                                                 placeholder="e.g. Operator Access"
                                             />
                                         </div>
                                         <div>
-                                            <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1">Portal Subtitle</label>
+                                            <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Portal Subtitle</label>
                                             <input 
                                                 type="text" 
                                                 value={homeData.portalSubtitle} 
                                                 onChange={e => setHomeData({...homeData, portalSubtitle: e.target.value})} 
                                                 disabled={!isEditingHome} 
-                                                className="w-full p-4 bg-zinc-50 dark:bg-black/20 border border-zinc-200 dark:border-zinc-800 rounded-2xl text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all disabled:opacity-50"
+                                                className={`w-full px-4 py-2.5 border rounded-full text-sm font-medium outline-none transition-all ${isEditingHome ? 'bg-white dark:bg-black/20 border-[#DCE5F2] dark:border-zinc-700 focus:bg-[#EEF4FF]/60 focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15' : 'bg-[#FAF8F6] dark:bg-black/20 border-[#EAE4DD] dark:border-zinc-800 text-[#78716C] cursor-not-allowed'}`}
                                                 placeholder="e.g. Secure Core Authentication"
                                             />
                                         </div>
@@ -1442,8 +1762,8 @@ const GeneralSettings: React.FC = () => {
 
                                     {/* Visibility Toggles */}
                                     <div>
-                                        <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-3 ml-1">Display Components & Quick Links</label>
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-2.5">Display Components & Quick Links</label>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                             <ToggleItem 
                                                 label="Show Statistics Counter Cards" 
                                                 isChecked={homeData.showStats} 
@@ -1471,7 +1791,7 @@ const GeneralSettings: React.FC = () => {
                                 {/* Custom Hero Graphic */}
                                 <div className="lg:col-span-1 h-full">
                                     <div className="h-full flex flex-col">
-                                        <label className="block text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-2 ml-1">Custom Hero Banner</label>
+                                        <label className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Custom Hero Banner</label>
                                         <div className="flex-grow">
                                             <ImageUpload 
                                                 label="" 
@@ -1536,7 +1856,7 @@ const GeneralSettings: React.FC = () => {
                                     <div className="pt-8 border-t border-zinc-100 dark:border-zinc-800">
                                         <div className="flex items-center justify-between mb-6">
                                             <div>
-                                                <h4 className="text-sm font-black uppercase tracking-widest text-amazio-primary dark:text-zinc-100">Extended Type Library</h4>
+                                                <h4 className="text-sm font-black uppercase tracking-widest text-amazio-primary dark:text-rose-500">Extended Type Library</h4>
                                                 <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-wider mt-1">Supplementary fonts for Creative Studio and Reports.</p>
                                             </div>
                                             <div className="flex items-center gap-3">
@@ -1686,50 +2006,87 @@ const GeneralSettings: React.FC = () => {
                         <Card title="Authorized Access Registry" action={
                             <button 
                                 onClick={() => { setEditingUser(undefined); setIsUserModalOpen(true); }}
-                                className="px-5 py-2.5 bg-amber-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-amber-500/20 active:scale-95 transition-all flex items-center gap-2"
+                                className="px-4 py-2 bg-[#385596] hover:bg-[#2E467D] text-white rounded-full text-xs font-medium shadow-xs active:scale-95 transition-all flex items-center gap-1.5"
                             >
-                                <Plus size={14} strokeWidth={3}/> Add Operator
+                                <Plus size={14} strokeWidth={2.5}/> Add Operator
                             </button>
                         }>
                             <div className="overflow-x-auto">
                                 <table className="w-full text-left">
-                                    <thead className="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-100 dark:border-border text-[9px] font-black uppercase text-zinc-400 tracking-widest">
+                                    <thead className="bg-[#FAF8F6] dark:bg-zinc-900 border-b border-[#EAE4DD] dark:border-zinc-800 text-xs font-semibold text-[#6B645E] dark:text-zinc-400">
                                         <tr>
-                                            <th className="px-6 py-4">Account Handle</th>
-                                            <th className="px-6 py-4">Role Priority</th>
-                                            <th className="px-6 py-4 text-right">Actions</th>
+                                            <th className="px-5 py-3.5">Account Handle</th>
+                                            <th className="px-5 py-3.5">Role Priority</th>
+                                            <th className="px-5 py-3.5 text-right">Actions</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-zinc-50 dark:divide-white/5">
+                                    <tbody className="divide-y divide-[#F2EDE7] dark:divide-white/5">
                                         {(state.users || []).map(u => {
-                                            const roleStyle = u.role === UserRole.MANAGER 
-                                                ? 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-300'
+                                            const isAdminUser = u.username.trim().toLowerCase() === 'admin' || u.role === UserRole.ADMIN;
+                                            const isManagerUser = !isAdminUser && (u.role === UserRole.MANAGER || (u.role as string) === 'Manager');
+
+                                            const roleStyle = isAdminUser 
+                                                ? 'bg-[#EEF4FF] text-[#385596] border border-[#D4E2F7] dark:bg-blue-950/30 dark:text-blue-300 dark:border-blue-900/40'
+                                                : isManagerUser
+                                                ? 'bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/30 dark:text-sky-300 dark:border-sky-900/40'
                                                 : u.role === UserRole.JUDGE
-                                                ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300'
+                                                ? 'bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-900/30 dark:text-purple-300 dark:border-purple-800/40'
                                                 : u.role === UserRole.TEAM_LEADER
-                                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300'
-                                                : 'bg-zinc-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-300';
+                                                ? 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800/40'
+                                                : 'bg-stone-100 text-stone-700 border border-stone-200 dark:bg-zinc-800 dark:text-zinc-300';
+
+                                            const displayRole = isAdminUser ? 'Admin' : (isManagerUser ? 'Manager' : u.role);
+                                            const displayUsername = isAdminUser ? 'Admin' : u.username;
 
                                             return (
-                                                <tr key={u.id} className="group hover:bg-zinc-50 dark:hover:bg-white/[0.02] transition-colors">
-                                                    <td className="px-6 py-4 font-black text-xs uppercase text-zinc-700 dark:text-zinc-200">{u.username}</td>
-                                                    <td className="px-6 py-4">
-                                                        <span className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest ${roleStyle}`}>
-                                                            {u.role}
+                                                <tr key={u.id} className="group hover:bg-[#FAF8F6] dark:hover:bg-white/[0.02] transition-colors">
+                                                    <td className="px-5 py-3.5 font-medium text-sm text-[#1C1917] dark:text-zinc-200">{displayUsername}</td>
+                                                    <td className="px-5 py-3.5">
+                                                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${roleStyle}`}>
+                                                            {displayRole}
                                                         </span>
                                                     </td>
-                                                    <td className="px-6 py-4 text-right">
-                                                        <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                            <button onClick={() => { setEditingUser(u); setIsUserModalOpen(true); }} className="p-2 text-zinc-400 hover:text-indigo-500 transition-colors"><Edit2 size={16}/></button>
-                                                            <button onClick={() => deleteUser(u.id)} className="p-2 text-zinc-400 hover:text-rose-500 transition-colors"><Trash2 size={16}/></button>
-                                                        </div>
+                                                    <td className="px-5 py-3.5 text-right">
+                                                        {(() => {
+                                                            const isCurrentAdmin = currentUser?.username?.trim().toLowerCase() === 'admin';
+                                                            const canEditTarget = isCurrentAdmin || (!isAdminUser && !isManagerUser);
+                                                            const editTitle = !canEditTarget
+                                                                ? "Only the Admin can edit Manager accounts"
+                                                                : protectedEdits.operators
+                                                                ? "Admin access code required to edit operator"
+                                                                : "Edit operator";
+                                                            const deleteTitle = !canEditTarget
+                                                                ? "Only the Admin can delete Manager accounts"
+                                                                : (isAdminUser || isManagerUser)
+                                                                ? "Admin access code required to delete"
+                                                                : "Delete operator";
+
+                                                            return (
+                                                                <div className="flex justify-end gap-1.5 opacity-70 group-hover:opacity-100 transition-opacity">
+                                                                    <button 
+                                                                        onClick={() => handleEditUserClick(u)} 
+                                                                        title={editTitle}
+                                                                        className={`p-2 rounded-full transition-colors ${!canEditTarget ? 'text-stone-300 dark:text-zinc-600 hover:text-stone-400' : 'text-stone-400 hover:text-[#385596] hover:bg-stone-100 dark:hover:bg-white/5'}`}
+                                                                    >
+                                                                        <Edit2 size={15}/>
+                                                                    </button>
+                                                                    <button 
+                                                                        onClick={() => handleDeleteUserClick(u)} 
+                                                                        title={deleteTitle}
+                                                                        className={`p-2 rounded-full transition-colors ${!canEditTarget ? 'text-stone-300 dark:text-zinc-600 hover:text-stone-400' : 'text-stone-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30'}`}
+                                                                    >
+                                                                        <Trash2 size={15}/>
+                                                                    </button>
+                                                                </div>
+                                                            );
+                                                        })()}
                                                     </td>
                                                 </tr>
                                             );
                                         })}
                                         {state.users.length === 0 && (
                                             <tr>
-                                                <td colSpan={3} className="px-6 py-8 text-center text-[10px] uppercase font-bold text-zinc-400">No operators configured</td>
+                                                <td colSpan={3} className="px-6 py-8 text-center text-xs font-medium text-[#78716C]">No operators configured</td>
                                             </tr>
                                         )}
                                     </tbody>
@@ -1744,10 +2101,9 @@ const GeneralSettings: React.FC = () => {
                                 const allTabs = Object.values(TABS);
                                 
                                 return (
-                                    <div key={role} className="bg-white dark:bg-[#121412] border border-zinc-200 dark:border-zinc-800 rounded-[2rem] p-6 shadow-sm md:shadow-xl flex flex-col h-full">
-                                        <div className="flex items-center gap-3 mb-6 pb-4 border-b border-zinc-100 dark:border-border">
-                                            <div className="h-4 w-1 bg-emerald-500 rounded-full"></div>
-                                            <h4 className="text-amazio-primary dark:text-white font-black font-serif text-lg tracking-tight capitalize">{role.replace('_', ' ')} Scopes</h4>
+                                    <div key={role} className="bg-white dark:bg-[#121412] border border-[#EAE4DD] dark:border-zinc-800 rounded-2xl p-6 shadow-soft-card flex flex-col h-full">
+                                        <div className="flex items-center gap-3 mb-4 pb-3 border-b border-[#F2EDE7] dark:border-zinc-800">
+                                            <h4 className="text-amazio-primary dark:text-rose-500 font-bold font-serif text-lg tracking-tight capitalize">{role.replace('_', ' ')} Scopes</h4>
                                         </div>
                                         
                                         <div className="flex-grow space-y-2 overflow-y-auto custom-scrollbar max-h-[400px] pr-1">
@@ -1767,76 +2123,206 @@ const GeneralSettings: React.FC = () => {
                                 );
                             })}
                         </div>
+
+                        {/* Admin Access Code */}
+                        <Card 
+                            title="Admin Access Code" 
+                            action={
+                                currentUser?.username?.trim().toLowerCase() !== 'admin' ? null : (
+                                    isAdminCodeEditUnlocked ? (
+                                        <button 
+                                            type="button"
+                                            onClick={() => { setIsAdminCodeEditUnlocked(false); setNewAdminCode(''); setConfirmAdminCode(''); setAdminCodeError(''); }}
+                                            className="px-4 py-2 bg-[#385596] hover:bg-[#2E467D] text-white rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 shadow-xs"
+                                        >
+                                            <Check size={13}/> Done
+                                        </button>
+                                    ) : (
+                                        <button 
+                                            type="button"
+                                            onClick={() => { setAdminCodeError(''); setAdminVerifyModal({ mode: 'edit-access-code' }); }}
+                                            className="px-4 py-2 bg-[#EEF4FF] hover:bg-[#E0EBFF] dark:bg-[#385596]/25 dark:hover:bg-[#385596]/40 text-[#385596] dark:text-blue-300 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5"
+                                        >
+                                            <Edit2 size={13}/> Edit
+                                        </button>
+                                    )
+                                )
+                            }
+                        >
+                            {isAdminCodeEditUnlocked ? (
+                                <form onSubmit={handleSaveAdminCode} className="space-y-4">
+                                    <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#EEF4FF]/70 dark:bg-blue-950/30 border border-[#D4E2F7] dark:border-blue-900/40 text-xs font-medium text-[#385596] dark:text-blue-300">
+                                        <ShieldCheck size={15} className="shrink-0" />
+                                        <span>Unlocked — you can update the Admin Access Code or turn protection switches on/off below.</span>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div>
+                                            <label htmlFor="new-admin-access-code" className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">New Admin Access Code</label>
+                                            <div className="relative">
+                                                <input
+                                                    id="new-admin-access-code"
+                                                    type={showNewAdminCode ? 'text' : 'password'}
+                                                    value={newAdminCode}
+                                                    onChange={e => { setNewAdminCode(e.target.value); if (adminCodeError) setAdminCodeError(''); }}
+                                                    placeholder="Enter new access code"
+                                                    className="w-full pl-4 pr-10 py-2.5 rounded-full bg-white dark:bg-black/20 border border-[#E4DDD5] dark:border-zinc-800 text-sm font-medium outline-none focus:bg-[#EEF4FF]/60 focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15 transition-all"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowNewAdminCode(v => !v)}
+                                                    aria-label={showNewAdminCode ? 'Hide code' : 'Show code'}
+                                                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-[#1C1917] dark:hover:text-zinc-200 transition-colors"
+                                                >
+                                                    {showNewAdminCode ? <EyeOff size={16} /> : <Eye size={16} />}
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label htmlFor="confirm-admin-access-code" className="block text-[13px] font-semibold text-[#292524] dark:text-zinc-200 mb-1.5">Confirm Access Code</label>
+                                            <input
+                                                id="confirm-admin-access-code"
+                                                type={showNewAdminCode ? 'text' : 'password'}
+                                                value={confirmAdminCode}
+                                                onChange={e => { setConfirmAdminCode(e.target.value); if (adminCodeError) setAdminCodeError(''); }}
+                                                placeholder="Re-enter new access code"
+                                                className="w-full px-4 py-2.5 rounded-full bg-white dark:bg-black/20 border border-[#E4DDD5] dark:border-zinc-800 text-sm font-medium outline-none focus:bg-[#EEF4FF]/60 focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15 transition-all"
+                                            />
+                                        </div>
+                                    </div>
+                                    {adminCodeError && (
+                                        <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/40 text-xs font-medium text-amazio-primary dark:text-rose-400">
+                                            <AlertTriangle size={14} className="shrink-0" />
+                                            <span>{adminCodeError}</span>
+                                        </div>
+                                    )}
+                                    <div className="flex justify-end gap-2.5 pt-1">
+                                        <button
+                                            type="submit"
+                                            disabled={isSavingAdminCode}
+                                            className="px-5 py-2 bg-[#385596] hover:bg-[#2E467D] text-white rounded-full text-xs font-semibold shadow-sm active:scale-95 transition-all flex items-center gap-1.5 disabled:opacity-50"
+                                        >
+                                            <Save size={14} /> {isSavingAdminCode ? 'Saving...' : 'Save New Code'}
+                                        </button>
+                                    </div>
+                                </form>
+                            ) : (
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                    <div className="flex items-start gap-3.5">
+                                        <div className="w-10 h-10 rounded-xl bg-[#FAF6F2] dark:bg-zinc-800 border border-[#EAE4DD] dark:border-zinc-700 flex items-center justify-center text-[#385596] dark:text-blue-400 shrink-0">
+                                            <KeyRound size={18} />
+                                        </div>
+                                        <div>
+                                            <div className="flex items-center gap-2.5">
+                                                <span className="text-sm font-semibold text-[#1C1917] dark:text-zinc-100 tracking-widest select-none">••••••••</span>
+                                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                                                    <Lock size={10} /> Locked
+                                                </span>
+                                            </div>
+                                            <p className="text-xs text-[#6B645E] dark:text-zinc-400 mt-1">
+                                                Required when deleting Manager operators or protected sections. Click Edit and enter the access code to change the code or protection switches.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    {adminCodeSavedBanner && (
+                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-700 dark:text-emerald-400 shrink-0">
+                                            <CheckCircle2 size={14} /> Access code updated
+                                        </span>
+                                    )}
+                                </div>
+                            )}
+
+                            <div className="mt-6 pt-5 border-t border-[#F2EDE7] dark:border-zinc-800/80 space-y-4">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <h4 className="text-sm font-semibold text-[#1C1917] dark:text-zinc-100">Require Admin Access Code for Settings Edits</h4>
+                                        <p className="text-xs text-[#6B645E] dark:text-zinc-400 mt-0.5">
+                                            {isAdminCodeEditUnlocked ? 'Turn protection on or off for Edit buttons across the Settings page.' : 'Click Edit above and enter the admin access code to turn these options on or off.'}
+                                        </p>
+                                    </div>
+                                    <span className="px-2.5 py-0.5 rounded-full bg-[#EEF4FF] dark:bg-blue-950/30 border border-[#D4E2F7] dark:border-blue-900/40 text-[11px] font-semibold text-[#385596] dark:text-blue-300 tabular-nums">
+                                        {protectedEditsCount} of {PROTECTED_EDIT_OPTIONS.length} Enabled
+                                    </span>
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    {PROTECTED_EDIT_OPTIONS.map(opt => (
+                                        <ToggleItem
+                                            key={opt.key}
+                                            label={opt.label}
+                                            subtitle={opt.subtitle}
+                                            isChecked={!!protectedEdits[opt.key]}
+                                            disabled={!isAdminCodeEditUnlocked}
+                                            onChange={checked => handleToggleProtectedEdit(opt.key, checked)}
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                        </Card>
                     </div>
                 );
             case 'instructions':
                 return (
                     <div className="space-y-10 animate-in slide-in-from-top-4 duration-500 pb-12">
                         {/* General Master Instructions Section */}
-                        <div className="group relative flex flex-col h-full bg-white dark:bg-[#121412] rounded-[2.5rem] border border-emerald-500/20 dark:border-white/5 shadow-2xl overflow-hidden transition-all duration-300 hover:border-emerald-500/40">
-                            <div className="p-6 border-b border-zinc-100 dark:border-white/5 flex items-center justify-between bg-emerald-50/50 dark:bg-emerald-900/10">
-                                <div className="flex items-center gap-4">
-                                    <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
-                                        <Sparkles size={20} strokeWidth={2.5} />
+                        <div className="group relative flex flex-col h-full bg-white dark:bg-[#121412] rounded-2xl border border-[#EAE4DD] dark:border-zinc-800 shadow-soft-card overflow-hidden">
+                            <div className="px-6 py-4 border-b border-[#F2EDE7] dark:border-white/5 flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <div className="w-10 h-10 rounded-xl bg-[#EEF4FF] dark:bg-blue-950/30 text-[#385596] dark:text-blue-400 flex items-center justify-center border border-[#D4E2F7] dark:border-blue-900/30">
+                                        <Sparkles size={18} strokeWidth={2} />
                                     </div>
                                     <div>
-                                        <h4 className="text-sm font-black uppercase tracking-tight text-amazio-primary dark:text-white">General Festival Instructions</h4>
-                                        <p className="text-[9px] font-black uppercase tracking-widest text-zinc-400">Global System Broadcast</p>
+                                        <h4 className="text-base font-bold font-serif text-amazio-primary dark:text-rose-500">General Festival Instructions</h4>
+                                        <p className="text-xs text-[#6B645E] dark:text-zinc-400">Global system broadcast message</p>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-2">
-                                    <span className="text-[10px] font-black uppercase text-emerald-600/70 dark:text-emerald-500/60 hidden sm:inline">Active Registry</span>
-                                    <CheckCircle2 className="text-emerald-500" size={18} />
+                                <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+                                    <span className="text-xs font-medium hidden sm:inline">Active</span>
+                                    <CheckCircle2 size={16} />
                                 </div>
                             </div>
                             <div className="p-6">
                                 <textarea 
-                                    rows={6} 
+                                    rows={5} 
                                     value={state.settings.generalInstructions || ''} 
                                     onChange={e => updateSettings({ generalInstructions: e.target.value })} 
-                                    className="w-full p-6 bg-zinc-50 dark:bg-black/40 border border-zinc-200 dark:border-zinc-800 rounded-[2.5rem] text-sm font-bold text-amazio-primary dark:text-zinc-100 outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all placeholder:text-zinc-400 resize-none shadow-inner"
+                                    className="w-full p-4 bg-[#FAF8F6] dark:bg-black/40 border border-[#E4DDD5] dark:border-zinc-800 rounded-2xl text-sm font-medium text-[#1C1917] dark:text-zinc-100 outline-none focus:bg-white focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15 transition-all placeholder:text-[#8E857E] resize-none"
                                     placeholder="Enter global rules, welcome messages, and master announcements here..."
                                 />
                             </div>
-                            <div className="px-6 py-4 bg-zinc-50/30 dark:bg-black/10 flex items-center justify-between border-t border-zinc-50 dark:border-white/5">
-                                <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400 flex items-center gap-1.5"><Shield size={10}/> Persistent Global Meta</span>
-                                <div className="flex items-center gap-1">
-                                    <div className="w-1 h-1 rounded-full bg-emerald-500 animate-pulse"></div>
-                                    <span className="text-[8px] font-black text-emerald-500 uppercase">Live Sync</span>
+                            <div className="px-6 py-3 bg-[#FAF8F6] dark:bg-black/10 flex items-center justify-between border-t border-[#F2EDE7] dark:border-white/5">
+                                <span className="text-xs font-medium text-[#78716C] flex items-center gap-1.5"><Shield size={12}/> Persistent Global Meta</span>
+                                <div className="flex items-center gap-1.5">
+                                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
+                                    <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">Live Sync</span>
                                 </div>
                             </div>
                         </div>
 
-                        <div className="pt-4">
-                            <SectionTitle title="Page-Specific Instructions" icon={BookText} color="indigo" />
-                            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 md:gap-8">
+                        <div className="pt-2">
+                            <SectionTitle title="Page-Specific Instructions" icon={BookText} />
+                            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
                                 {Object.values(TABS).map(tab => {
                                     const Icon = TAB_ICON_MAP[tab] || Info;
                                     return (
-                                        <div key={tab} className="group flex flex-col h-full bg-white dark:bg-[#121412] rounded-[2.5rem] border border-zinc-200 dark:border-zinc-800 shadow-glass-light dark:shadow-2xl overflow-hidden transition-all duration-300 hover:border-indigo-500/30">
-                                            <div className="p-6 border-b border-zinc-100 dark:border-white/5 flex items-center gap-4 bg-zinc-50/50 dark:bg-white/[0.01]">
-                                                <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shadow-inner group-hover:scale-110 transition-transform">
-                                                    <Icon size={20} strokeWidth={2.5} />
+                                        <div key={tab} className="group flex flex-col h-full bg-white dark:bg-[#121412] rounded-2xl border border-[#EAE4DD] dark:border-zinc-800 shadow-soft-card overflow-hidden">
+                                            <div className="px-6 py-4 border-b border-[#F2EDE7] dark:border-white/5 flex items-center gap-3.5">
+                                                <div className="w-10 h-10 rounded-xl bg-[#EEF4FF] dark:bg-blue-950/30 text-[#385596] dark:text-blue-400 border border-[#D4E2F7] dark:border-blue-900/30 flex items-center justify-center">
+                                                    <Icon size={18} strokeWidth={2} />
                                                 </div>
                                                 <div className="min-w-0 flex-1">
-                                                    <h4 className="text-sm font-black uppercase tracking-tight text-amazio-primary dark:text-white truncate">
+                                                    <h4 className="text-sm font-semibold text-[#1C1917] dark:text-white truncate">
                                                         {TAB_DISPLAY_NAMES[tab] || tab}
                                                     </h4>
-                                                    <p className="text-[9px] font-black uppercase tracking-widest text-zinc-400">Contextual Guide</p>
+                                                    <p className="text-xs text-[#6B645E] dark:text-zinc-400">Contextual guide</p>
                                                 </div>
                                             </div>
-                                            <div className="p-6">
+                                            <div className="p-5">
                                                 <textarea 
-                                                    rows={4} 
+                                                    rows={3} 
                                                     value={state.instructions[tab] || ''} 
                                                     onChange={e => updateInstruction({page: tab, text: e.target.value})} 
-                                                    className="w-full p-4 bg-zinc-50 dark:bg-black/40 border border-zinc-200 dark:border-zinc-800 rounded-2xl text-sm font-bold text-amazio-primary dark:text-zinc-100 outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all placeholder:text-zinc-400 resize-none"
+                                                    className="w-full p-3.5 bg-[#FAF8F6] dark:bg-black/40 border border-[#E4DDD5] dark:border-zinc-800 rounded-2xl text-sm font-medium text-[#1C1917] dark:text-zinc-100 outline-none focus:bg-white focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15 transition-all placeholder:text-[#8E857E] resize-none"
                                                     placeholder={`Type directions for the ${TAB_DISPLAY_NAMES[tab] || tab} page here...`}
                                                 />
-                                            </div>
-                                            <div className="px-6 py-4 bg-zinc-50/30 dark:bg-black/10 flex items-center justify-between border-t border-zinc-50 dark:border-white/5">
-                                                <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400 flex items-center gap-1.5"><Shield size={10}/> Local Scope</span>
-                                                <CheckCircle2 size={14} className="text-emerald-500 opacity-0 group-focus-within:opacity-100 transition-opacity" />
                                             </div>
                                         </div>
                                     );
@@ -1849,44 +2335,44 @@ const GeneralSettings: React.FC = () => {
                 return (
                     <div className="space-y-8 animate-in zoom-in-95 duration-500 pb-12">
                         {/* Information Header */}
-                        <div className="p-6 rounded-[2rem] bg-indigo-50 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900 flex items-start gap-4">
-                            <ShieldCheck size={24} className="text-indigo-500 shrink-0" />
+                        <div className="p-5 rounded-2xl bg-[#EEF4FF] dark:bg-blue-950/20 border border-[#D4E2F7] dark:border-blue-900/50 flex items-start gap-3.5">
+                            <ShieldCheck size={22} className="text-[#385596] dark:text-blue-400 shrink-0 mt-0.5" />
                             <div>
-                                <h4 className="text-sm font-black uppercase tracking-widest text-indigo-700 dark:text-indigo-300">Operational Continuity</h4>
-                                <p className="text-xs text-indigo-600 dark:text-indigo-400 mt-1 leading-relaxed">Manage system states and portability. These operations affect the entire dataset including users, scores, and media registry.</p>
+                                <h4 className="text-sm font-semibold text-[#1E3A6E] dark:text-blue-200">Operational Continuity</h4>
+                                <p className="text-xs text-[#334E80] dark:text-blue-300 mt-1 leading-relaxed">Manage system states and portability. These operations affect the entire dataset including users, scores, and media registry.</p>
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                             {/* Export Section */}
-                            <div className="group relative flex flex-col h-full bg-white dark:bg-[#121412] rounded-[2.5rem] border border-zinc-100 dark:border-white/5 shadow-2xl overflow-hidden transition-all duration-300 hover:border-emerald-500/30 hover:-translate-y-1">
-                                <div className="p-8 pb-4">
-                                    <div className="w-16 h-16 rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mb-6 shadow-inner group-hover:scale-110 transition-transform">
-                                        <FileDown size={32} />
+                            <div className="group relative flex flex-col h-full bg-white dark:bg-[#121412] rounded-2xl border border-[#EAE4DD] dark:border-zinc-800 shadow-soft-card overflow-hidden">
+                                <div className="p-6 pb-4">
+                                    <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800/40 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mb-5">
+                                        <FileDown size={24} />
                                     </div>
-                                    <h3 className="text-2xl font-black font-serif text-amazio-primary dark:text-white uppercase tracking-tighter">Snapshot State</h3>
-                                    <p className="text-xs text-zinc-500 mt-2 leading-relaxed">Generate a comprehensive JSON archive containing all current configurations, participants, and scoring data.</p>
+                                    <h3 className="text-xl font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight">Snapshot State</h3>
+                                    <p className="text-xs text-[#6B645E] dark:text-zinc-400 mt-2 leading-relaxed">Generate a comprehensive JSON archive containing all current configurations, participants, and scoring data.</p>
                                 </div>
-                                <div className="p-8 mt-auto">
+                                <div className="p-6 pt-2 mt-auto">
                                     <button 
                                         onClick={backupData}
-                                        className="w-full py-4 bg-emerald-600 text-white rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-xl shadow-emerald-500/20 hover:bg-emerald-500 active:scale-95 transition-all flex items-center justify-center gap-2"
+                                        className="w-full py-2.5 px-5 bg-[#385596] hover:bg-[#2E467D] text-white rounded-full font-medium text-xs shadow-xs active:scale-95 transition-all flex items-center justify-center gap-2"
                                     >
-                                        <Download size={16} strokeWidth={3}/> Export Production Data
+                                        <Download size={15}/> Export Production Data
                                     </button>
                                 </div>
                             </div>
 
                             {/* Restore Section */}
-                            <div className="group relative flex flex-col h-full bg-white dark:bg-[#121412] rounded-[2.5rem] border border-zinc-100 dark:border-white/5 shadow-2xl overflow-hidden transition-all duration-300 hover:border-indigo-500/30 hover:-translate-y-1">
-                                <div className="p-8 pb-4">
-                                    <div className="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-900/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400 mb-6 shadow-inner group-hover:scale-110 transition-transform">
-                                        <RefreshCw className="animate-spin" size={16} />
+                            <div className="group relative flex flex-col h-full bg-white dark:bg-[#121412] rounded-2xl border border-[#EAE4DD] dark:border-zinc-800 shadow-soft-card overflow-hidden">
+                                <div className="p-6 pb-4">
+                                    <div className="w-12 h-12 rounded-xl bg-[#EEF4FF] dark:bg-blue-900/20 border border-[#D4E2F7] dark:border-blue-800/40 flex items-center justify-center text-[#385596] dark:text-blue-400 mb-5">
+                                        <RefreshCw size={22} />
                                     </div>
-                                    <h3 className="text-2xl font-black font-serif text-amazio-primary dark:text-white uppercase tracking-tighter">System Restore</h3>
-                                    <p className="text-xs text-zinc-500 mt-2 leading-relaxed">Overwrite the existing database with data from a previously generated snapshot. <span className="text-indigo-500 font-bold uppercase">This action is irreversible.</span></p>
+                                    <h3 className="text-xl font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight">System Restore</h3>
+                                    <p className="text-xs text-[#6B645E] dark:text-zinc-400 mt-2 leading-relaxed">Overwrite the existing database with data from a previously generated snapshot. <span className="text-[#385596] dark:text-blue-400 font-semibold">This action is irreversible.</span></p>
                                 </div>
-                                <div className="p-8 mt-auto">
+                                <div className="p-6 pt-2 mt-auto">
                                     <input 
                                         type="file" 
                                         ref={restoreInputRef} 
@@ -1902,37 +2388,37 @@ const GeneralSettings: React.FC = () => {
                                     />
                                     <button 
                                         onClick={() => (restoreInputRef.current as any)?.click()}
-                                        className="w-full py-4 border-2 border-indigo-100 dark:border-indigo-900/30 text-indigo-600 dark:text-indigo-400 rounded-2xl font-black uppercase tracking-widest text-[10px] hover:bg-indigo-50 dark:hover:bg-indigo-900/20 active:scale-95 transition-all flex items-center justify-center gap-2"
+                                        className="w-full py-2.5 px-5 border border-[#C7D8F5] dark:border-blue-900/40 bg-[#EEF4FF] dark:bg-blue-950/20 text-[#385596] dark:text-blue-300 rounded-full font-medium text-xs hover:bg-[#E1ECFF] dark:hover:bg-blue-900/30 active:scale-95 transition-all flex items-center justify-center gap-2"
                                     >
-                                        <Upload size={16} strokeWidth={3}/> Upload Snapshot
+                                        <Upload size={15}/> Upload Snapshot
                                     </button>
                                 </div>
                             </div>
 
                             {/* Reset Section */}
-                            <div className="group relative flex flex-col h-full bg-white dark:bg-[#121412] rounded-[2.5rem] border border-zinc-100 dark:border-white/5 shadow-2xl overflow-hidden transition-all duration-300 hover:border-rose-600/30 hover:-translate-y-1">
-                                <div className="p-8 pb-4">
-                                    <div className="w-16 h-16 rounded-2xl bg-rose-100 dark:bg-rose-900/20 flex items-center justify-center text-rose-600 dark:text-rose-500 mb-6 shadow-inner group-hover:scale-110 transition-transform">
-                                        <Trash2 size={32} />
+                            <div className="group relative flex flex-col h-full bg-white dark:bg-[#121412] rounded-2xl border border-[#EAE4DD] dark:border-zinc-800 shadow-soft-card overflow-hidden">
+                                <div className="p-6 pb-4">
+                                    <div className="w-12 h-12 rounded-xl bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800/40 flex items-center justify-center text-rose-600 dark:text-rose-400 mb-5">
+                                        <Trash2 size={22} />
                                     </div>
-                                    <h3 className="text-2xl font-black font-serif text-amazio-primary dark:text-white uppercase tracking-tighter">Factory Reset</h3>
-                                    <p className="text-xs text-zinc-500 mt-2 leading-relaxed">Wipe all competition data, user accounts, and media assets. Revert the terminal to its initial empty state.</p>
+                                    <h3 className="text-xl font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight">Factory Reset</h3>
+                                    <p className="text-xs text-[#6B645E] dark:text-zinc-400 mt-2 leading-relaxed">Wipe all competition data, user accounts, and media assets. Revert the terminal to its initial empty state.</p>
                                 </div>
-                                <div className="p-8 mt-auto">
+                                <div className="p-6 pt-2 mt-auto">
                                     <button 
                                         onClick={resetSystem}
-                                        className="w-full py-4 bg-rose-600 text-white rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-xl shadow-rose-500/20 hover:bg-rose-700 active:scale-95 transition-all flex items-center justify-center gap-2"
+                                        className="w-full py-2.5 px-5 bg-rose-600 text-white rounded-full font-medium text-xs shadow-xs hover:bg-rose-700 active:scale-95 transition-all flex items-center justify-center gap-2"
                                     >
-                                        <ShieldAlert size={16} strokeWidth={3}/> Purge All Data
+                                        <ShieldAlert size={15}/> Purge All Data
                                     </button>
                                 </div>
                             </div>
                         </div>
 
                         {/* Safety Disclaimer */}
-                        <div className="flex items-center justify-center gap-2 py-4 opacity-50">
+                        <div className="flex items-center justify-center gap-2 py-2">
                             <AlertTriangle size={14} className="text-amber-500" />
-                            <span className="text-[10px] font-black uppercase tracking-widest text-zinc-50">Security: This operation requires manager authorization</span>
+                            <span className="text-xs font-medium text-[#78716C]">Security: This operation requires manager authorization</span>
                         </div>
                     </div>
                 );
@@ -1941,12 +2427,12 @@ const GeneralSettings: React.FC = () => {
     };
 
     return (
-        <div className="space-y-6 pb-24 animate-in fade-in duration-700">
-            <div className="flex flex-col gap-6">
-                <div className="hidden md:flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+        <div className="space-y-6 pb-24 animate-in fade-in duration-500">
+            <div className="flex flex-col gap-2">
+                <div className="hidden md:flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                     <div>
-                        <h2 className="text-5xl font-black font-serif text-amazio-primary dark:text-white tracking-tighter uppercase leading-none">Settings</h2>
-                        <p className="text-zinc-500 dark:text-zinc-400 mt-3 font-medium text-lg italic">System orchestration console.</p>
+                        <h2 className="text-3xl font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight leading-tight">Settings & Administration</h2>
+                        <p className="text-sm text-[#6B645E] dark:text-zinc-400 mt-1">Manage festival configuration, branding, access controls, and data continuity.</p>
                     </div>
                 </div>
             </div>
@@ -1964,6 +2450,48 @@ const GeneralSettings: React.FC = () => {
                 judges={state.judges}
             />
 
+            <AdminVerifyModal
+                isOpen={adminVerifyModal !== null}
+                title={
+                    adminVerifyModal?.mode === 'delete-manager'
+                        ? 'Authorize Manager Removal'
+                        : adminVerifyModal?.mode === 'unlock-edit'
+                        ? 'Authorize Settings Edit'
+                        : 'Verify Admin Access Code'
+                }
+                description={
+                    adminVerifyModal?.mode === 'delete-manager'
+                        ? `Enter the admin access code to delete Manager operator "${adminVerifyModal.user.username}".`
+                        : adminVerifyModal?.mode === 'unlock-edit'
+                        ? `Enter the admin access code to unlock editing for ${adminVerifyModal.label}.`
+                        : 'Enter your current admin access code to unlock editing.'
+                }
+                confirmLabel={adminVerifyModal?.mode === 'delete-manager' ? 'Verify & Delete' : 'Unlock Edit'}
+                confirmTone={adminVerifyModal?.mode === 'delete-manager' ? 'danger' : 'brand'}
+                expectedCode={expectedAdminCode}
+                onClose={() => setAdminVerifyModal(null)}
+                onVerified={async () => {
+                    if (!adminVerifyModal) return;
+                    if (adminVerifyModal.mode === 'delete-manager') {
+                        await deleteUser(adminVerifyModal.user.id);
+                    } else if (adminVerifyModal.mode === 'unlock-edit') {
+                        switch (adminVerifyModal.editKey) {
+                            case 'institutionCore': setIsEditingInst(true); break;
+                            case 'eventBranding': setIsEditingOrg(true); break;
+                            case 'homePage': setIsEditingHome(true); break;
+                            case 'festivalEditions': if (adminVerifyModal.edition) openEditEditionDirect(adminVerifyModal.edition); break;
+                            case 'operators': if (adminVerifyModal.user) { setEditingUser(adminVerifyModal.user); setIsUserModalOpen(true); } break;
+                        }
+                    } else {
+                        setNewAdminCode('');
+                        setConfirmAdminCode('');
+                        setShowNewAdminCode(false);
+                        setAdminCodeError('');
+                        setIsAdminCodeEditUnlocked(true);
+                    }
+                }}
+            />
+
             {/* Add New Festival Edition Modal */}
             {isAddEditionModalOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
@@ -1974,7 +2502,7 @@ const GeneralSettings: React.FC = () => {
                                     <Layers size={20} />
                                 </div>
                                 <div>
-                                    <h3 className="text-lg font-black font-serif text-amazio-primary dark:text-white uppercase tracking-tight">
+                                    <h3 className="text-lg font-black font-serif text-amazio-primary dark:text-rose-500 uppercase tracking-tight">
                                         Add New Festival Edition
                                     </h3>
                                     <p className="text-xs text-zinc-400">Initialize a new, isolated year/season environment.</p>
@@ -2131,7 +2659,7 @@ const GeneralSettings: React.FC = () => {
                                     <Edit2 size={20} />
                                 </div>
                                 <div>
-                                    <h3 className="text-lg font-black font-serif text-amazio-primary dark:text-white uppercase tracking-tight">
+                                    <h3 className="text-lg font-black font-serif text-amazio-primary dark:text-rose-500 uppercase tracking-tight">
                                         Edit Festival Edition
                                     </h3>
                                     <p className="text-xs text-zinc-400">Update naming, festival year, or archive status.</p>

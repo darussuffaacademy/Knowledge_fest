@@ -38,6 +38,14 @@ const defaultState: AppState = {
     autoCodeAssignment: false,
     enableFloatingNav: false,
     mobileSidebarMode: 'floating',
+    adminAccessCode: '1234',
+    adminCodeProtectedEdits: {
+      festivalEditions: false,
+      institutionCore: false,
+      eventBranding: false,
+      homePage: false,
+      operators: false,
+    },
     eventDays: [],
     stages: [],
     timeSlots: [],
@@ -54,6 +62,10 @@ const defaultState: AppState = {
     defaultPoints: {
       single: { first: 5, second: 3, third: 1 },
       group: { first: 10, second: 7, third: 5 },
+    },
+    standingRewards: {
+      single: { first: 0, second: 0, third: 0 },
+      group: { first: 0, second: 0, third: 0 },
     },
     reportSettings: {
       heading: 'Amazio 2026 Report',
@@ -99,7 +111,7 @@ const defaultState: AppState = {
   results: [],
   judges: [],
   users: [
-    { id: 'user_admin_01', username: 'admin', role: UserRole.MANAGER },
+    { id: 'user_admin_01', username: 'Admin', role: UserRole.ADMIN },
     { id: 'user_amazio_01', username: 'Amazio', role: UserRole.MANAGER },
     { id: 'user_gemini_01', username: 'Gemini', role: UserRole.MANAGER }
   ],
@@ -110,13 +122,14 @@ const SETTINGS_DOC_MAPPING: Record<string, (keyof Settings)[]> = {
   'settings_core': ['organizingTeam', 'heading', 'description', 'eventDates'],
   'settings_constraints': ['maxItemsPerParticipant', 'maxTotalItemsPerParticipant', 'defaultParticipantsPerItem'],
   'settings_logistics': ['eventDays', 'stages', 'timeSlots', 'scheduleDisplayPriority'],
-  'settings_scoring': ['defaultPoints', 'rankingStrategy', 'autoCodeAssignment'],
+  'settings_scoring': ['defaultPoints', 'rankingStrategy', 'autoCodeAssignment', 'standingRewards'],
   'settings_projector': ['projector'],
   'settings_institution': ['institutionDetails'],
   'settings_branding': ['branding'],
   'settings_reports': ['reportSettings'],
   'settings_ux': ['generalInstructions', 'enableFloatingNav', 'mobileSidebarMode'],
   'settings_homePage': ['homePage'],
+  'settings_security': ['adminAccessCode', 'adminCodeProtectedEdits'],
 };
 
 const cleanData = (data: any): any => {
@@ -436,6 +449,19 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
                   id: c?.id || `c_${c?.code || 'code'}_${idx}_${Date.now()}`
               }));
               return { ...current, codeLetters: sanitizedCodes };
+          }
+
+          if (key === 'users') {
+              const userList = Array.isArray(value) ? value : defaultState.users;
+              const sanitizedUsers = userList.map((u: any) => {
+                  const isAdminUser = u.username?.trim().toLowerCase() === 'admin';
+                  return {
+                      ...u,
+                      username: isAdminUser ? 'Admin' : u.username,
+                      role: isAdminUser ? UserRole.ADMIN : (u.role === UserRole.ADMIN ? UserRole.MANAGER : u.role)
+                  };
+              });
+              return { ...current, users: sanitizedUsers };
           }
 
           const defaultValue = (defaultState as any)[key];
@@ -762,15 +788,40 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
         nextResults.push(payload);
         await writeDoc('results', nextResults);
     },
-    addUser: async (p) => writeDoc('users', [...(state?.users || []), { ...p, id: `u_${Date.now()}` }]),
-    updateUser: async (p) => writeDoc('users', (state?.users || []).map(u => u.id === p.id ? p : u)),
-    deleteUser: async (id) => writeDoc('users', (state?.users || []).filter(u => u.id !== id)),
+    addUser: async (p) => {
+        const isAdminUser = p.username?.trim().toLowerCase() === 'admin';
+        const sanitized = {
+            ...p,
+            id: `u_${Date.now()}`,
+            username: isAdminUser ? 'Admin' : (p.username || '').trim(),
+            role: isAdminUser ? UserRole.ADMIN : (p.role === UserRole.ADMIN ? UserRole.MANAGER : p.role)
+        };
+        return writeDoc('users', [...(state?.users || []), sanitized]);
+    },
+    updateUser: async (p) => {
+        const isAdminUser = p.username?.trim().toLowerCase() === 'admin';
+        const sanitized = {
+            ...p,
+            username: isAdminUser ? 'Admin' : (p.username || '').trim(),
+            role: isAdminUser ? UserRole.ADMIN : (p.role === UserRole.ADMIN ? UserRole.MANAGER : p.role)
+        };
+        return writeDoc('users', (state?.users || []).map(u => u.id === p.id ? sanitized : u));
+    },
+    deleteUser: async (id) => {
+        const target = (state?.users || []).find(u => u.id === id);
+        if (target?.username?.trim().toLowerCase() === 'admin') {
+            return;
+        }
+        return writeDoc('users', (state?.users || []).filter(u => u.id !== id));
+    },
     updatePermissions: async ({ role, pages }) => writeDoc('permissions', { ...state?.permissions, [role]: pages }),
     updateInstruction: async ({ page, text }) => writeDoc('instructions', { ...state?.instructions, [page]: text }),
     hasPermission: (tab) => {
         if (GUEST_PERMISSIONS.includes(tab)) return true;
         if (!currentUser) return false;
-        return state?.permissions[currentUser.role]?.includes(tab) || false;
+        if (currentUser.username?.trim().toLowerCase() === 'admin' || currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.MANAGER) return true;
+        const rolePermissions = state?.permissions?.[currentUser.role] || DEFAULT_PAGE_PERMISSIONS[currentUser.role] || [];
+        return rolePermissions.includes(tab) || (DEFAULT_PAGE_PERMISSIONS[currentUser.role]?.includes(tab) ?? false);
     },
     backupData: () => {
         const blob = new Blob([JSON.stringify(state)], {type: 'application/json'});

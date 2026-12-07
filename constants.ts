@@ -1,5 +1,5 @@
-import { Settings, Users, ClipboardList, Medal, Hash, LayoutDashboard, UserPlus, Calendar, Edit3, BarChart2, FileText, Home, Scale, Gavel, Palette, Timer, Monitor } from 'lucide-react';
-import { UserRole } from './types';
+import { Settings, Users, ClipboardList, Medal, Gavel } from 'lucide-react';
+import { Result, UserRole } from './types';
 
 export const TABS = {
   LANDING: 'Home',
@@ -17,6 +17,7 @@ export const TABS = {
   POINTS: 'Points',
   REPORTS: 'Reports',
   CREATIVE_STUDIO: 'E-Poster & Certificate',
+  PARTICIPANT_PORTAL: 'Participant Portal',
 };
 
 // Search keywords for sub-pages and deep content
@@ -53,6 +54,7 @@ export const GUEST_PERMISSIONS = [
   TABS.DASHBOARD,
   TABS.CREATIVE_STUDIO,
   TABS.PROJECTOR,
+  TABS.PARTICIPANT_PORTAL,
 ];
 
 // Map each tab to a Tailwind color base
@@ -72,6 +74,7 @@ export const TAB_COLORS: { [key: string]: string } = {
     [TABS.POINTS]: 'yellow',
     [TABS.REPORTS]: 'cyan',
     [TABS.CREATIVE_STUDIO]: 'pink',
+    [TABS.PARTICIPANT_PORTAL]: 'emerald',
 };
 
 export const TAB_DISPLAY_NAMES: { [key: string]: string } = {
@@ -80,6 +83,7 @@ export const TAB_DISPLAY_NAMES: { [key: string]: string } = {
     [TABS.CREATIVE_STUDIO]: 'E-Poster & Certificate',
     [TABS.ITEM_TIMER]: 'Stage Timer',
     [TABS.PROJECTOR]: 'Live Projector',
+    [TABS.PARTICIPANT_PORTAL]: 'Participant Portal',
 };
 
 export const PAGES_WITH_GLOBAL_FILTERS = [
@@ -94,6 +98,7 @@ export const PAGES_WITH_GLOBAL_FILTERS = [
 ];
 
 export const USER_ROLES = {
+    ADMIN: UserRole.ADMIN,
     MANAGER: UserRole.MANAGER,
     TEAM_LEADER: UserRole.TEAM_LEADER,
     THIRD_PARTY: UserRole.THIRD_PARTY,
@@ -101,6 +106,7 @@ export const USER_ROLES = {
 };
 
 export const DEFAULT_PAGE_PERMISSIONS: { [key in UserRole]: string[] } = {
+    [UserRole.ADMIN]: Object.values(TABS),
     [UserRole.MANAGER]: Object.values(TABS),
     [UserRole.TEAM_LEADER]: [
         TABS.LANDING,
@@ -110,19 +116,22 @@ export const DEFAULT_PAGE_PERMISSIONS: { [key in UserRole]: string[] } = {
         TABS.POINTS,
         TABS.REPORTS,
         TABS.CREATIVE_STUDIO,
+        TABS.PARTICIPANT_PORTAL,
     ],
     [UserRole.THIRD_PARTY]: [
         TABS.LANDING,
         TABS.DASHBOARD,
         TABS.REPORTS,
         TABS.CREATIVE_STUDIO,
-        TABS.SCHEDULE
+        TABS.SCHEDULE,
+        TABS.PARTICIPANT_PORTAL,
     ],
     [UserRole.JUDGE]: [
         TABS.LANDING,
         TABS.DASHBOARD,
         TABS.SCORING_RESULTS,
         TABS.ITEM_TIMER,
+        TABS.PARTICIPANT_PORTAL,
     ],
 };
 
@@ -170,3 +179,73 @@ export const SIDEBAR_GROUPS = [
         ]
     }
 ];
+
+export const MILESTONES = [10, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100];
+
+export const getMilestoneState = (declaredResults: Result[], totalItemsCount: number) => {
+    const count = declaredResults.length;
+    if (totalItemsCount > 0 && count >= totalItemsCount) {
+        return {
+            isReached: true,
+            isTotal: true,
+            milestoneCount: count,
+            results: declaredResults,
+            label: 'Total Items Declaration',
+        };
+    }
+    const reachedMilestones = MILESTONES.filter(m => m <= count);
+    if (reachedMilestones.length === 0) {
+        return {
+            isReached: false,
+            isTotal: false,
+            milestoneCount: 0,
+            results: [] as Result[],
+            label: 'Pending Milestone 10',
+        };
+    }
+    const activeMilestone = reachedMilestones[reachedMilestones.length - 1];
+    return {
+        isReached: true,
+        isTotal: false,
+        milestoneCount: activeMilestone,
+        results: declaredResults.slice(0, activeMilestone),
+        label: `After ${activeMilestone} Result Points`,
+    };
+};
+
+export const getMilestoneRange = (declaredResults: Result[], totalItemsCount: number) => {
+    const count = declaredResults.length;
+    const isTotal = totalItemsCount > 0 && count >= totalItemsCount;
+    const reachedMilestones = MILESTONES.filter(m => m <= count);
+
+    if (!isTotal && reachedMilestones.length === 0) {
+        return {
+            isReached: false,
+            milestone: 0,
+            rangeLabel: 'Pending Milestone 10',
+            results: [] as Result[],
+        };
+    }
+
+    if (isTotal) {
+        const lastMilestone = reachedMilestones.length > 0 ? reachedMilestones[reachedMilestones.length - 1] : 0;
+        const startIdx = lastMilestone === 0 ? 0 : lastMilestone - 1;
+        return {
+            isReached: true,
+            milestone: count,
+            rangeLabel: `Final Results (${startIdx + 1} - ${count})`,
+            results: declaredResults.slice(startIdx, count),
+        };
+    }
+
+    const currentMilestone = reachedMilestones[reachedMilestones.length - 1];
+    const prevMilestone = reachedMilestones.length > 1 ? reachedMilestones[reachedMilestones.length - 2] : 0;
+    const startIdx = prevMilestone === 0 ? 0 : prevMilestone - 1;
+    const endIdx = currentMilestone - 1;
+    return {
+        isReached: true,
+        milestone: currentMilestone,
+        rangeLabel: `Results ${startIdx + 1} - ${endIdx}`,
+        results: declaredResults.slice(startIdx, endIdx),
+    };
+};

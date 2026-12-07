@@ -4,7 +4,7 @@ import { useFirebase } from '../../hooks/useFirebase';
 import { Grade, Item, ItemType, Participant, PerformanceType, TabulationEntry, CodeLetter } from '../../types';
 import Card from '../../components/Card';
 import { 
-    Trash2, Trophy, Users, AlertTriangle, Wand2, RefreshCw, 
+    Trash2, Trophy, Users, User, AlertTriangle, Wand2, RefreshCw, 
     ChevronDown, Check, Medal, Hash, SlidersHorizontal,
     Dices, Save, CheckCircle, CheckCircle2, Edit2, X, Layers, Sparkles, Plus,
     LayoutList, Mic, PenTool, Search, Filter, Keyboard, ArrowRightLeft,
@@ -358,48 +358,6 @@ const LotMachine: React.FC = () => {
         }, 3000);
     };
 
-    const hasExistingCodes = useMemo(() => {
-        if (!state || !selectedItemId) return false;
-        return (state.tabulation || []).some(t => t.itemId === selectedItemId && t.codeLetter);
-    }, [state, selectedItemId]);
-
-    const handleClearCurrentItemCodes = async () => {
-        if (!state || !selectedItemId) return;
-        const currentItem = availableItems.find(i => i.id === selectedItemId);
-        const itemName = currentItem?.name || 'this item';
-        if (!confirm(`Clear all assigned codes for "${itemName}"? This will remove existing codes so you can spin lots fresh.`)) return;
-        const updates = (state.tabulation || [])
-            .filter(t => t.itemId === selectedItemId && t.codeLetter)
-            .map(t => ({ ...t, codeLetter: '' }));
-        if (updates.length > 0) {
-            await updateMultipleTabulationEntries(updates);
-        }
-        setLotResults([]);
-        setSelectedParticipantIds(new Set());
-    };
-
-    const handleSelectAllParticipants = () => {
-        if (selectedParticipantIds.size === participants.length) {
-            setSelectedParticipantIds(new Set());
-            setLotResults([]);
-            return;
-        }
-        const allIds = new Set(participants.map(p => p.id));
-        setSelectedParticipantIds(allIds);
-        if (state) {
-            const count = allIds.size;
-            const allRegCodes = [...(state.codeLetters || [])].sort((a,b) => (a.code || '').localeCompare(b.code || '')).map(c => c.code);
-            const nextPool = allRegCodes.slice(0, count);
-            const newResults = participants.map((part: any, idx) => ({
-                participantId: part.id,
-                name: part.displayName || part.name,
-                code: nextPool[idx] || '?',
-                isLocked: false
-            }));
-            setLotResults(newResults);
-        }
-    };
-
     return (
         <div className="bg-white/80 dark:bg-white/[0.02] backdrop-blur-xl rounded-3xl md:rounded-[3rem] border border-amazio-primary/5 dark:border-white/5 p-5 md:p-10 shadow-glass-light dark:shadow-2xl relative overflow-hidden min-h-[500px]">
             {/* SUCCESS OVERLAY */}
@@ -449,31 +407,6 @@ const LotMachine: React.FC = () => {
                                 </select>
                                 <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" size={16} />
                             </div>
-
-                            {selectedItemId && (
-                                <div className="flex items-center justify-between gap-2 px-1">
-                                    {participants.length > 0 && (
-                                        <button
-                                            type="button"
-                                            onClick={handleSelectAllParticipants}
-                                            className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 hover:underline"
-                                        >
-                                            {selectedParticipantIds.size === participants.length ? 'Deselect All' : `Select All (${participants.length})`}
-                                        </button>
-                                    )}
-                                    {hasExistingCodes && (
-                                        <button
-                                            type="button"
-                                            onClick={handleClearCurrentItemCodes}
-                                            className="text-[10px] font-black uppercase tracking-wider text-rose-500 hover:text-rose-600 flex items-center gap-1 hover:underline ml-auto"
-                                            title="Clear already assigned codes for this item"
-                                        >
-                                            <RotateCcw size={11} /> Clear Item Codes
-                                        </button>
-                                    )}
-                                </div>
-                            )}
-
                             <div className="flex-grow bg-zinc-50/30 dark:bg-black/20 border border-zinc-100 dark:border-white/5 rounded-[2rem] p-2 space-y-2 custom-scrollbar max-h-[300px] overflow-y-auto">
                                 {participants.map(p => (
                                     <div key={p.id} onClick={() => assignmentStatus !== 'success' && toggleParticipant(p)} className={`flex items-center justify-between p-4 rounded-2xl cursor-pointer transition-all border-2 ${selectedParticipantIds.has(p.id) ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-white dark:bg-zinc-900 border-zinc-100 dark:border-white/5 hover:border-zinc-200'} ${assignmentStatus === 'success' ? 'opacity-50' : ''}`}>
@@ -622,60 +555,16 @@ const BulkCodeAssigner: React.FC = () => {
         setSelectedItemIds(new Set());
     };
 
-    const handleSelectAllFilteredItems = () => {
-        if (selectedItemIds.size === filteredItems.length) {
-            setSelectedItemIds(new Set());
-        } else {
-            setSelectedItemIds(new Set(filteredItems.map(i => i.id)));
-        }
-    };
-
-    const handleClearAllFestivalCodes = async () => {
-        if (!state) return;
-        const totalAssigned = (state.tabulation || []).filter(t => t.codeLetter);
-        if (totalAssigned.length === 0) {
-            alert("No codes are currently assigned in the database.");
-            return;
-        }
-        if (!confirm(`Warning: Are you sure you want to clear all assigned codes across ALL ${totalAssigned.length} participant entries in the entire festival? This will reset all codes.`)) {
-            return;
-        }
-        const updates = totalAssigned.map(t => ({ ...t, codeLetter: '' }));
-        await updateMultipleTabulationEntries(updates);
-        setSelectedItemIds(new Set());
-    };
-
     return (
         <div className="bg-white/80 dark:bg-white/[0.02] backdrop-blur-xl rounded-[3rem] border border-amazio-primary/5 dark:border-white/5 p-8 shadow-glass-light dark:shadow-2xl relative flex flex-col h-full overflow-hidden">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-                <div>
-                    <SectionTitle title="Direct Mapping" icon={LayoutList} color="indigo" />
-                </div>
-                <div className="flex items-center gap-2 flex-wrap">
-                    {hasAnyConflicts && (
-                        <div className="flex items-center gap-2 px-3 py-1 bg-rose-50 dark:bg-rose-900/20 text-rose-500 rounded-full border border-rose-100 dark:border-rose-900/30 animate-pulse">
-                            <AlertTriangle size={12} />
-                            <span className="text-[10px] font-black uppercase tracking-widest">Duplicate Codes Detected</span>
-                        </div>
-                    )}
-                    {filteredItems.length > 0 && (
-                        <button
-                            type="button"
-                            onClick={handleSelectAllFilteredItems}
-                            className="px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-white/10 text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 hover:bg-zinc-100 dark:hover:bg-white/5 transition-all"
-                        >
-                            {selectedItemIds.size === filteredItems.length ? 'Deselect All' : `Select All (${filteredItems.length})`}
-                        </button>
-                    )}
-                    <button
-                        type="button"
-                        onClick={handleClearAllFestivalCodes}
-                        className="px-3 py-1.5 rounded-xl border border-rose-200 dark:border-rose-900/40 text-[10px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-all flex items-center gap-1"
-                        title="Clear all assigned codes across the entire database"
-                    >
-                        <Trash2 size={12} /> Clear All Codes
-                    </button>
-                </div>
+            <div className="flex justify-between items-start mb-6">
+                <SectionTitle title="Direct Mapping" icon={LayoutList} color="indigo" />
+                {hasAnyConflicts && (
+                    <div className="flex items-center gap-2 px-3 py-1 bg-rose-50 dark:bg-rose-900/20 text-rose-500 rounded-full border border-rose-100 dark:border-rose-900/30 animate-pulse">
+                        <AlertTriangle size={12} />
+                        <span className="text-[10px] font-black uppercase tracking-widest">Duplicate Codes Detected</span>
+                    </div>
+                )}
             </div>
             
             <div className="flex flex-col gap-6 flex-grow overflow-hidden h-full">
@@ -828,19 +717,6 @@ const ManualCodeEditorModal: React.FC<{ itemId: string; onClose: () => void }> =
         onClose();
     };
 
-    const handleClearAllForItem = async () => {
-        if (!state || !item) return;
-        if (!confirm(`Clear all assigned codes for "${item.name}"?`)) return;
-        const updates = (state.tabulation || [])
-            .filter(t => t.itemId === itemId && t.codeLetter)
-            .map(t => ({ ...t, codeLetter: '' }));
-        if (updates.length > 0) {
-            await updateMultipleTabulationEntries(updates);
-        }
-        setDraftEntries({});
-        onClose();
-    };
-
     if (!item) return null;
 
     return ReactDOM.createPortal(
@@ -849,7 +725,7 @@ const ManualCodeEditorModal: React.FC<{ itemId: string; onClose: () => void }> =
                 <div className="p-7 border-b border-white/5 flex justify-between items-center bg-zinc-50 dark:bg-white/[0.02]">
                     <div className="flex items-center gap-3">
                         <div className="p-2 bg-indigo-50 rounded-xl text-white"><Edit2 size={18}/></div>
-                        <div><h3 className="text-xl font-black font-serif uppercase tracking-tighter leading-none text-amazio-primary dark:text-white">{item.name}</h3><p className="text-[10px] font-black uppercase text-zinc-400 mt-1 tracking-widest">Manual Code Assignment</p></div>
+                        <div><h3 className="text-xl font-black font-serif uppercase tracking-tighter leading-none text-amazio-primary dark:text-rose-500">{item.name}</h3><p className="text-[10px] font-black uppercase text-zinc-400 mt-1 tracking-widest">Manual Code Assignment</p></div>
                     </div>
                     <button onClick={onClose} className="p-2 hover:bg-zinc-100 dark:hover:bg-white/5 rounded-xl"><X size={20} className="text-zinc-500"/></button>
                 </div>
@@ -885,18 +761,9 @@ const ManualCodeEditorModal: React.FC<{ itemId: string; onClose: () => void }> =
                         );
                     })}
                 </div>
-                <div className="p-7 border-t border-white/5 bg-zinc-50 dark:bg-white/[0.02] flex items-center justify-between gap-4">
-                    <button 
-                        type="button" 
-                        onClick={handleClearAllForItem} 
-                        className="px-5 py-3 text-[10px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/40 rounded-xl hover:bg-rose-100 dark:hover:bg-rose-900/30 transition-all flex items-center gap-1.5"
-                    >
-                        <Trash2 size={13} /> Clear Codes
-                    </button>
-                    <div className="flex items-center gap-3">
-                        <button onClick={onClose} className="px-6 py-3 text-[10px] font-black uppercase tracking-widest text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300">Discard</button>
-                        <button onClick={handleSave} className="px-8 py-3 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-amazio-primary/20 active:scale-95 transition-all">Save Changes</button>
-                    </div>
+                <div className="p-7 border-t border-white/5 bg-zinc-50 dark:bg-white/[0.02] flex justify-end gap-4">
+                    <button onClick={onClose} className="px-6 py-4 text-[10px] font-black uppercase tracking-widest text-zinc-500">Discard</button>
+                    <button onClick={handleSave} className="px-10 py-4 bg-indigo-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-amazio-primary/20 active:scale-95 transition-all">Save Changes</button>
                 </div>
             </div>
         </div>, document.body
@@ -1069,6 +936,134 @@ const GradeRuleEditor: React.FC<{ itemType: 'single' | 'group' }> = ({ itemType 
     );
 };
 
+const createEmptyStandingRewards = () => ({ first: 0, second: 0, third: 0 });
+
+const StandingRewardInput: React.FC<{
+    type: 'single' | 'group';
+    values: { first: number; second: number; third: number };
+    onChange: (next: { first: number; second: number; third: number }) => void;
+}> = ({ type, values, onChange }) => {
+    const tiers = [
+        { k: 'first' as const, label: '1st', color: 'text-amber-500', ring: 'focus:ring-amber-500/20', border: 'border-amber-200 dark:border-amber-800', icon: '🥇' },
+        { k: 'second' as const, label: '2nd', color: 'text-slate-400', ring: 'focus:ring-slate-400/20', border: 'border-slate-200 dark:border-slate-700', icon: '🥈' },
+        { k: 'third' as const, label: '3rd', color: 'text-orange-500', ring: 'focus:ring-orange-500/20', border: 'border-orange-200 dark:border-orange-800', icon: '🥉' },
+    ];
+    const isGroup = type === 'group';
+
+    return (
+        <div className={`p-5 rounded-2xl border space-y-4 ${isGroup ? 'bg-purple-50/50 dark:bg-purple-950/10 border-purple-200/60 dark:border-purple-900/30' : 'bg-sky-50/50 dark:bg-sky-950/10 border-sky-200/60 dark:border-sky-900/30'}`}>
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2">
+                    <div className={`p-1.5 rounded-lg text-white text-xs font-black ${isGroup ? 'bg-purple-500' : 'bg-sky-500'}`}>
+                        {isGroup ? <Users size={15} /> : <User size={15} />}
+                    </div>
+                    <span className={`text-[11px] font-black uppercase tracking-widest ${isGroup ? 'text-purple-600 dark:text-purple-400' : 'text-sky-600 dark:text-sky-400'}`}>
+                        {isGroup ? 'Group Items' : 'Single Items'}
+                    </span>
+                </div>
+                {isGroup && (
+                    <span className="text-[9px] font-bold text-purple-600 dark:text-purple-300 uppercase tracking-wide">
+                        Total Sum (Divided Equally)
+                    </span>
+                )}
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+                {tiers.map(t => (
+                    <div key={t.k} className="space-y-1.5">
+                        <div className="flex items-center justify-center gap-1">
+                            <span className="text-base">{t.icon}</span>
+                            <span className={`text-[9px] font-black uppercase tracking-widest ${t.color}`}>{t.label}</span>
+                        </div>
+                        <div className="relative">
+                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-black text-zinc-400">₹</span>
+                            <input
+                                type="number"
+                                min="0"
+                                step="1"
+                                value={values[t.k]}
+                                onChange={e => onChange({ ...values, [t.k]: Math.max(0, +e.target.value) })}
+                                className={`w-full pl-7 pr-2 py-3 rounded-xl bg-white dark:bg-zinc-900 border-2 ${t.border} font-black text-sm text-center tabular-nums outline-none ${t.ring} focus:ring-2 transition-all`}
+                                placeholder="0"
+                            />
+                        </div>
+                        <p className="text-[8px] font-bold text-zinc-400 uppercase tracking-wider text-center">
+                            {isGroup ? `₹${values[t.k].toLocaleString('en-IN')} total (split equally)` : `₹${values[t.k].toLocaleString('en-IN')}/win`}
+                        </p>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+};
+
+const StandingRewardsSection: React.FC = () => {
+    const { state, updateSettings } = useFirebase();
+    const savedRewards = state?.settings.standingRewards;
+    const [rewards, setRewards] = useState({
+        single: savedRewards?.single ?? createEmptyStandingRewards(),
+        group: savedRewards?.group ?? createEmptyStandingRewards(),
+    });
+    const [isSaving, setIsSaving] = useState(false);
+    const [isSaved, setIsSaved] = useState(false);
+
+    useEffect(() => {
+        if (savedRewards) {
+            setRewards({
+                single: savedRewards.single ?? createEmptyStandingRewards(),
+                group: savedRewards.group ?? createEmptyStandingRewards(),
+            });
+        }
+    }, [JSON.stringify(savedRewards)]);
+
+    const handleSave = async () => {
+        setIsSaving(true);
+        try {
+            await updateSettings({ standingRewards: rewards });
+            setIsSaved(true);
+            setTimeout(() => setIsSaved(false), 2500);
+        } catch {
+            alert('Failed to save reward amounts.');
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    return (
+        <div className="p-6 rounded-3xl bg-gradient-to-br from-amber-50/60 to-orange-50/40 dark:from-amber-950/20 dark:to-orange-950/10 border border-amber-200/60 dark:border-amber-900/30 space-y-5">
+            <div className="flex items-center justify-between flex-wrap gap-3">
+                <div className="flex items-center gap-3">
+                    <div className="p-2 bg-amber-500 rounded-xl text-white shadow-lg shadow-amber-500/20">
+                        <Trophy size={18} />
+                    </div>
+                    <div>
+                        <h4 className="text-sm font-black uppercase tracking-tighter text-amazio-primary dark:text-white">Standing Rewards Registry</h4>
+                        <p className="text-[10px] text-zinc-500 dark:text-zinc-400 font-bold uppercase tracking-wider mt-0.5">
+                            Cash reward (₹) per standing · group sum is divided equally among participating members
+                        </p>
+                    </div>
+                </div>
+                <button
+                    onClick={handleSave}
+                    disabled={isSaving}
+                    className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-md active:scale-95 disabled:opacity-60 ${isSaved ? 'bg-emerald-500 text-white shadow-emerald-500/20' : 'bg-amazio-primary text-white shadow-amazio-primary/20 hover:opacity-90'}`}
+                >
+                    {isSaving ? <><Save size={14} className="animate-pulse" /> Saving...</> : isSaved ? <><CheckCircle2 size={14} /> Saved</> : <><Save size={14} /> Save Registry</>}
+                </button>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <StandingRewardInput type="single" values={rewards.single} onChange={next => setRewards(prev => ({ ...prev, single: next }))} />
+                <StandingRewardInput type="group" values={rewards.group} onChange={next => setRewards(prev => ({ ...prev, group: next }))} />
+            </div>
+            <div className="flex items-start gap-2 p-3 rounded-xl bg-white/60 dark:bg-black/20 border border-amber-100 dark:border-amber-900/20">
+                <Info size={13} className="text-amber-500 shrink-0 mt-0.5" />
+                <p className="text-[10px] text-zinc-500 dark:text-zinc-400 leading-relaxed font-bold uppercase tracking-wide">
+                    Single and group item winnings are calculated separately. For group items, the total configured sum is divided equally among participants who participated in each group item (e.g. if ₹100 is given for 1st standing in a group of 4 participants, each participant receives ₹25). Generate the &quot;Standing Rewards&quot; report from the Reports section to view the full earnings breakdown.
+                </p>
+            </div>
+        </div>
+    );
+};
+
 const ItemOverrideSection: React.FC = () => {
     const { state, globalSearchTerm, globalFilters } = useFirebase();
     const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
@@ -1089,6 +1084,7 @@ const ItemOverrideSection: React.FC = () => {
     return (
         <Card title="Item Point Overrides" action={<span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">{filteredItems.length} Scopes</span>}>
             <div className="space-y-6">
+                <StandingRewardsSection />
                 <div className="p-4 rounded-2xl bg-indigo-50/50 dark:bg-indigo-900/10 border border-indigo-100 dark:border-indigo-900/30 flex items-start gap-4">
                     <Info size={18} className="text-indigo-500 shrink-0 mt-0.5" />
                     <p className="text-[11px] leading-relaxed text-indigo-700 dark:text-indigo-300 font-bold uppercase tracking-wider">
@@ -1148,10 +1144,10 @@ const GradePoints: React.FC = () => {
     if (!state) return null;
     return (
         <div className="space-y-10 pb-24 animate-in fade-in duration-700 relative">
-            <div className="hidden md:flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+            <div className="hidden md:flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>
-                    <h2 className="text-5xl font-black font-serif text-amazio-primary dark:text-white tracking-tighter uppercase leading-none">Points Rules</h2>
-                    <p className="text-zinc-500 dark:text-zinc-400 mt-3 font-medium text-lg italic">Configure scoring heuristics and identity registries.</p>
+                    <h2 className="text-3xl font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight leading-tight">Points Rules</h2>
+                    <p className="text-sm text-[#6B645E] dark:text-zinc-400 mt-1">Configure scoring heuristics and identity registries.</p>
                 </div>
             </div>
             <div className="animate-in slide-in-from-bottom-4 duration-700">

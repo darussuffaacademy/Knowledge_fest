@@ -115,37 +115,32 @@ const InstallPwaButton: React.FC<InstallPwaButtonProps> = ({
             >
               <img src="/icons/pwa-192x192.png" alt="Install App" className="w-6 h-6 rounded-lg shadow-sm" />
             </button>
-            <div className="absolute left-full ml-4 px-3 py-1.5 bg-zinc-900 text-white text-[10px] font-black uppercase tracking-wider rounded-lg opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-[1000] shadow-2xl">
+            <div className="absolute left-full ml-4 px-3 py-1.5 bg-white dark:bg-[#141416] border border-[#EAE4DD] dark:border-zinc-800 text-[#1C1917] dark:text-white text-[10px] font-black uppercase tracking-wider rounded-lg opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap z-[1000] shadow-2xl">
               Install App
             </div>
           </div>
         ) : (
           <button
             onClick={handleInstallClick}
-            className={`w-full group flex items-center gap-3 p-2.5 rounded-2xl bg-gradient-to-r from-[#C21D2E]/10 via-[#F9B344]/10 to-[#C21D2E]/5 hover:from-[#C21D2E]/20 hover:to-[#F9B344]/20 border border-[#C21D2E]/20 dark:border-white/10 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] shadow-sm ${className}`}
+            className={`w-full group flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-[#FAF6F2] dark:bg-white/[0.08] hover:bg-[#F2ECE4] dark:hover:bg-white/[0.14] border border-[#EAE4DD] dark:border-white/[0.08] transition-all duration-200 ${className}`}
             title="Install Amazio App to your phone or computer"
           >
-            <div className="relative shrink-0">
-              <img src="/icons/pwa-192x192.png" alt="App Icon" className="w-8 h-8 rounded-xl shadow-md border border-[#F9B344]/40 transition-transform group-hover:scale-105" />
-              <div className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-sm">
-                <Download size={9} strokeWidth={3} />
-              </div>
-            </div>
+            <img src="/icons/pwa-192x192.png" alt="App Icon" className="w-6 h-6 rounded-md shrink-0" />
             <div className="text-left min-w-0 flex-grow">
-              <p className="text-[11px] font-black uppercase tracking-wider text-[#C21D2E] dark:text-[#F9B344] leading-tight truncate">
+              <p className="text-xs font-medium text-[#1C1917] dark:text-white leading-tight truncate">
                 Install App
               </p>
-              <p className="text-[9px] font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mt-0.5 truncate">
+              <p className="text-[10px] text-[#78716C] dark:text-[#9E958E] truncate">
                 Add to Home Screen
               </p>
             </div>
-            <Sparkles size={14} className="text-[#F9B344] shrink-0 opacity-70 group-hover:opacity-100 transition-opacity" />
+            <Download size={14} className="text-[#78716C] dark:text-[#A89F97] shrink-0 group-hover:text-[#1C1917] dark:group-hover:text-white transition-colors" />
           </button>
         )
       ) : (
         <button
           onClick={handleInstallClick}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-[#C21D2E] text-white hover:bg-[#A81322] shadow-md border border-[#F9B344]/40 active:scale-95 transition-all ${className}`}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[#FAF8F6] dark:bg-zinc-900 text-[#292524] dark:text-zinc-200 hover:bg-[#F2EDE7] dark:hover:bg-zinc-800 border border-[#E5DFD8] dark:border-zinc-800 transition-all ${className}`}
           title="Install Amazio Fest App with Home Screen Icon"
         >
           <img src="/icons/pwa-192x192.png" alt="App Icon" className="w-4 h-4 rounded-sm" />

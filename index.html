@@ -1,12 +1,16 @@
-
 <!DOCTYPE html>
 <html lang="en" class="preload" style="scroll-behavior: smooth;">
   <head>
     <meta charset="utf-8" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <meta name="app-build" content="mxbkzw3q" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/pwa-192x192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="/icons/pwa-512x512.png" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    <link rel="shortcut icon" href="/icons/pwa-192x192.png" />
+    <link rel="shortcut icon" href="/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
     <title>AMAZIO Knowledge Fest 2026</title>
     
@@ -43,7 +47,7 @@
     <!-- Fonts System -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700;900&family=Montserrat:wght@700;900&family=Roboto+Slab:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700;900&family=Montserrat:wght@700;900&family=Roboto+Slab:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -55,22 +59,24 @@
               amazio: {
                 bg: '#09090b', 
                 surface: '#121215',
-                'light-bg': '#F7F3F0', 
+                'light-bg': '#FAF6F2', 
                 'light-surface': '#FFFFFF',
                 primary: '#C21D2E',
                 secondary: '#12A89D',
                 accent: '#F9B344',
                 emerald: '#00A652',
+                brand: '#385596',
               },
             },
             fontFamily: {
-              sans: ['"Inter"', 'sans-serif'],
+              sans: ['"Plus Jakarta Sans"', '"Inter"', 'sans-serif'],
               serif: ['"Playfair Display"', 'serif'],
               slab: ['"Roboto Slab"', 'serif'], 
             },
             boxShadow: {
               'glass-hover': '0 8px 32px 0 rgba(0, 0, 0, 0.4)',
               'glow-emerald': '0 0 15px rgba(16, 185, 129, 0.3)',
+              'soft-card': '0 1px 3px rgba(24, 20, 18, 0.04), 0 6px 20px -6px rgba(24, 20, 18, 0.06)',
             }
           },
         },
@@ -79,15 +85,22 @@
     <style type="text/css">
       .preload, .preload * { transition: none !important; }
       :root {
-        --bg-color: #F7F3F0;
+        --bg-color: #FAF6F2;
+      }
+      html.dark {
+        --bg-color: #09090b;
       }
       body {
         -webkit-font-smoothing: antialiased;
-        font-family: 'Inter', sans-serif;
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
         background-color: var(--bg-color);
         padding: 0;
         margin: 0;
         overflow-x: hidden;
+      }
+      /* Preserve heading font (Playfair Display) for page headings */
+      .font-serif {
+        font-family: 'Playfair Display', serif;
       }
       /* Custom scrollbar for desktop */
       @media (min-width: 768px) {
@@ -107,21 +120,53 @@
     <!-- Service Worker Registration for PWA -->
     <script>
       if ('serviceWorker' in navigator) {
-        window.addEventListener('load', function() {
-          navigator.serviceWorker.register('/service-worker.js', { scope: '/' })
-            .then(function(registration) {
-              console.log('PWA ServiceWorker registered with scope:', registration.scope);
+        (function() {
+          var currentBuildMeta = document.querySelector('meta[name="app-build"]');
+          var currentBuildId = currentBuildMeta ? currentBuildMeta.getAttribute('content') : '';
+          var hadController = !!navigator.serviceWorker.controller;
+          var refreshing = false;
+
+          function checkControllerBuildAndReload() {
+            if (refreshing || !hadController || !navigator.serviceWorker.controller) return;
+            var channel = new MessageChannel();
+            channel.port1.onmessage = function(event) {
+              var swBuildId = event.data && event.data.buildId;
+              if (swBuildId && currentBuildId && swBuildId !== currentBuildId && !refreshing) {
+                refreshing = true;
+                window.location.reload();
+              }
+            };
+            try {
+              navigator.serviceWorker.controller.postMessage({ type: 'GET_BUILD_ID' }, [channel.port2]);
+            } catch (e) {}
+          }
+
+          navigator.serviceWorker.addEventListener('controllerchange', checkControllerBuildAndReload);
+
+          window.addEventListener('load', function() {
+            navigator.serviceWorker.register('/service-worker.js', {
+              scope: '/',
+              updateViaCache: 'none'
             })
-            .catch(function(err) {
-              console.warn('PWA ServiceWorker registration failed:', err);
-            });
-        });
+              .then(function(registration) {
+                console.log('PWA ServiceWorker registered with scope:', registration.scope);
+                registration.update().catch(function() {});
+                document.addEventListener('visibilitychange', function() {
+                  if (document.visibilityState === 'visible') {
+                    registration.update().catch(function() {});
+                  }
+                });
+              })
+              .catch(function(err) {
+                console.warn('PWA ServiceWorker registration failed:', err);
+              });
+          });
+        })();
       }
 
       // Capture install prompt event for Chrome/Android
       window.deferredPrompt = null;
       window.addEventListener('beforeinstallprompt', function(e) {
-        // Prevent default browser mini-infobar on older versions
         e.preventDefault();
         window.deferredPrompt = e;
         window.dispatchEvent(new CustomEvent('pwa-installable'));

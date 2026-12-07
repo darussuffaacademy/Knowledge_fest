@@ -84,12 +84,17 @@ export const getGlobalFontCSS = (state: AppState | null | undefined) => {
             ${fontFaces}
             
             html, body {
-                font-family: 'GlobalAutoFont', 'Inter', sans-serif;
+                font-family: 'GlobalAutoFont', 'Plus Jakarta Sans', 'Inter', sans-serif;
             }
 
             /* Apply to UI elements without using !important everywhere to allow canvas overrides */
-            h1, h2, h3, h4, h5, h6, p, span, div, a, li, input, button, textarea, select {
+            p, span, div, a, li, input, button, textarea, select, label {
                 font-family: 'GlobalAutoFont', inherit;
+            }
+
+            /* Keep page headings in their heading font unless explicitly styled otherwise */
+            .font-serif {
+                font-family: 'Playfair Display', serif;
             }
 
             /* Specific class for the Creative Studio canvas to force font override */

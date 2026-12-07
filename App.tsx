@@ -1,8 +1,7 @@
-
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { TABS, SIDEBAR_GROUPS } from './constants';
 import { useFirebase } from './hooks/useFirebase';
-import { User, UserRole } from './types';
+import { UserRole } from './types';
 
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
@@ -12,13 +11,15 @@ import JudgementPage from './pages/JudgementPage';
 import PointsPage from './pages/Points';
 import ReportsPage from './pages/Reports';
 import DashboardPage from './pages/Dashboard';
-import CreativeStudio from './pages/CreativeStudio'; 
+import CreativeStudio from './pages/CreativeStudio';
 import ItemTimerPage from './pages/ItemTimer';
-import ProjectorView from './pages/ProjectorView'; 
+import ProjectorView from './pages/ProjectorView';
 import LandingPage from './pages/LandingPage';
+import ParticipantPortal from './pages/ParticipantPortal';
 import InstructionDisplay from './components/InstructionDisplay';
 import FloatingNavRail from './components/FloatingNavRail';
 import GlobalFontManager from './components/GlobalFontManager';
+import AmbientBackground from './components/AmbientBackground';
 
 import GeneralSettings from './pages/initialization/GeneralSettings';
 import TeamsAndCategories from './pages/initialization/TeamsAndCategories';
@@ -28,8 +29,46 @@ import JudgesManagement from './pages/initialization/JudgesManagement';
 
 type Theme = 'light' | 'dark' | 'system';
 
+const parseLocationFromUrl = (): { tab: string; chest: string } => {
+  if (typeof window === 'undefined') return { tab: TABS.LANDING, chest: '' };
+  const rawHash = decodeURIComponent(window.location.hash.substring(1));
+  const searchParams = new URLSearchParams(window.location.search);
+  let chest = searchParams.get('chest') || searchParams.get('participant');
+  let tab = rawHash;
+
+  if (rawHash.includes('?')) {
+    const [tabPart, queryPart] = rawHash.split('?');
+    tab = tabPart;
+    const hashParams = new URLSearchParams(queryPart);
+    if (!chest) {
+      chest = hashParams.get('chest') || hashParams.get('participant');
+    }
+  } else if (rawHash.startsWith('p/')) {
+    tab = TABS.PARTICIPANT_PORTAL;
+    chest = rawHash.substring(2);
+  } else if (rawHash.startsWith('participant/')) {
+    tab = TABS.PARTICIPANT_PORTAL;
+    chest = rawHash.substring(12);
+  }
+
+  if (
+    tab.toLowerCase() === 'participant' ||
+    tab.toLowerCase() === 'portal' ||
+    tab === TABS.PARTICIPANT_PORTAL
+  ) {
+    return { tab: TABS.PARTICIPANT_PORTAL, chest: chest || '' };
+  }
+  if (chest && (!tab || tab === TABS.LANDING)) {
+    return { tab: TABS.PARTICIPANT_PORTAL, chest };
+  }
+  if (tab && Object.values(TABS).includes(tab)) {
+    return { tab, chest: chest || '' };
+  }
+  return { tab: TABS.LANDING, chest: '' };
+};
+
 const App: React.FC = () => {
-  const { 
+  const {
     state, currentUser, loading, logout, hasPermission,
     dataEntryView, setDataEntryView,
     itemsSubView, setItemsSubView,
@@ -40,10 +79,8 @@ const App: React.FC = () => {
     setGlobalFilters, setGlobalSearchTerm
   } = useFirebase();
 
-  const [activeTab, setActiveTab] = useState<string>(() => {
-    const hash = decodeURIComponent(window.location.hash.substring(1));
-    return hash && Object.values(TABS).includes(hash) ? hash : TABS.LANDING;
-  });
+  const [activeTab, setActiveTab] = useState<string>(() => parseLocationFromUrl().tab);
+  const [chestParam, setChestParam] = useState<string>(() => parseLocationFromUrl().chest || '');
 
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
   const lastScrollY = useRef(0);
@@ -54,15 +91,15 @@ const App: React.FC = () => {
 
   useEffect(() => {
     setGlobalFilters({
-        teamId: currentUser?.role === UserRole.TEAM_LEADER && currentUser?.teamId ? [currentUser.teamId] : [],
-        categoryId: [],
-        performanceType: [],
-        itemType: [],
-        itemId: [],
-        status: [],
-        date: [],
-        stage: [],
-        assignmentStatus: []
+      teamId: currentUser?.role === UserRole.TEAM_LEADER && currentUser?.teamId ? [currentUser.teamId] : [],
+      categoryId: [],
+      performanceType: [],
+      itemType: [],
+      itemId: [],
+      status: [],
+      date: [],
+      stage: [],
+      assignmentStatus: []
     });
     setGlobalSearchTerm('');
 
@@ -74,8 +111,8 @@ const App: React.FC = () => {
 
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window !== 'undefined') {
-        const stored = localStorage.getItem('theme') as Theme;
-        return stored || 'system'; 
+      const stored = localStorage.getItem('theme') as Theme;
+      return stored || 'system';
     }
     return 'system';
   });
@@ -92,28 +129,28 @@ const App: React.FC = () => {
     const metaThemeColor = document.querySelector('meta[name="theme-color"]');
 
     const applyTheme = (t: Theme) => {
-        let effectiveTheme = t;
-        if (t === 'system') {
-            effectiveTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        }
-        
-        root.classList.remove('light', 'dark');
-        root.classList.add(effectiveTheme);
+      let effectiveTheme = t;
+      if (t === 'system') {
+        effectiveTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
 
-        if (metaThemeColor) {
-            const hexColor = effectiveTheme === 'dark' ? '#0F1210' : '#F7F3F0';
-            metaThemeColor.setAttribute('content', hexColor);
-        }
+      root.classList.remove('light', 'dark');
+      root.classList.add(effectiveTheme);
+
+      if (metaThemeColor) {
+        const hexColor = effectiveTheme === 'dark' ? '#0F1210' : '#FAF6F2';
+        metaThemeColor.setAttribute('content', hexColor);
+      }
     };
 
     applyTheme(theme);
     localStorage.setItem('theme', theme);
 
     if (theme === 'system') {
-        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-        const handler = () => applyTheme('system');
-        mediaQuery.addEventListener('change', handler);
-        return () => mediaQuery.removeEventListener('change', handler);
+      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+      const handler = () => applyTheme('system');
+      mediaQuery.addEventListener('change', handler);
+      return () => mediaQuery.removeEventListener('change', handler);
     }
   }, [theme]);
 
@@ -122,26 +159,25 @@ const App: React.FC = () => {
   };
 
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen] = useState(true);
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(window.innerWidth >= 1024);
 
   useEffect(() => {
     const handleResize = () => {
       const width = window.innerWidth;
-      const height = window.innerHeight;
       const mobile = width < 768;
-      
+
       if (width === lastWidth.current) return;
       lastWidth.current = width;
 
       setIsMobile(mobile);
-      
+
       if (width >= 1024) {
-          if (!isSidebarExpanded) setIsSidebarExpanded(true);
+        if (!isSidebarExpanded) setIsSidebarExpanded(true);
       } else if (mobile) {
-          if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') {
-              return;
-          }
+        if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') {
+          return;
+        }
       }
     };
     window.addEventListener('resize', handleResize);
@@ -153,80 +189,70 @@ const App: React.FC = () => {
       setActiveTab(TABS.DASHBOARD);
     }
   }, [currentUser, activeTab, hasPermission]);
-  
+
   useEffect(() => {
     const handleHashChange = () => {
-      const hash = decodeURIComponent(window.location.hash.substring(1));
-      if (hash && Object.values(TABS).includes(hash)) {
-        if (hasPermission(hash)) {
-            setActiveTab(hash);
-        } else if (currentUser) {
-            setActiveTab(TABS.DASHBOARD);
-        } else {
-            setActiveTab(TABS.LANDING);
-        }
+      const { tab, chest } = parseLocationFromUrl();
+      if (chest !== undefined && chest !== '') {
+        setChestParam(chest);
+      }
+      if (hasPermission(tab)) {
+        setActiveTab(tab);
       } else {
-        setActiveTab(TABS.LANDING);
+        setActiveTab(currentUser ? TABS.DASHBOARD : TABS.LANDING);
       }
     };
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, [hasPermission, currentUser]);
 
-  const handleSetActiveTab = (tab: string) => {
+  const handleSetActiveTab = useCallback((tab: string) => {
     if (hasPermission(tab)) {
       setActiveTab(tab);
       window.location.hash = encodeURIComponent(tab);
-      // Auto-hide sidebar on mobile after clicking a tab
       if (isMobile) {
         setIsSidebarExpanded(false);
       }
     }
-  };
+  }, [hasPermission, isMobile]);
 
   const navigateSubView = useCallback((direction: 'next' | 'prev') => {
     const delta = direction === 'next' ? 1 : -1;
-    switch(activeTab) {
+    switch (activeTab) {
       case TABS.DATA_ENTRY: {
         const views: ('ITEMS' | 'PARTICIPANTS')[] = ['ITEMS', 'PARTICIPANTS'];
         const idx = views.indexOf(dataEntryView);
-        const nextIdx = (idx + delta + views.length) % views.length;
-        setDataEntryView(views[nextIdx]);
+        setDataEntryView(views[(idx + delta + views.length) % views.length]);
         break;
       }
       case TABS.ITEMS: {
         const views: ('ITEMS' | 'PARTICIPANTS')[] = ['ITEMS', 'PARTICIPANTS'];
         const idx = views.indexOf(itemsSubView);
-        const nextIdx = (idx + delta + views.length) % views.length;
-        setItemsSubView(views[nextIdx]);
+        setItemsSubView(views[(idx + delta + views.length) % views.length]);
         break;
       }
       case TABS.TEAMS_CATEGORIES: {
         const views: ('TEAMS' | 'CATEGORIES')[] = ['TEAMS', 'CATEGORIES'];
         const idx = views.indexOf(teamsSubView);
-        const nextIdx = (idx + delta + views.length) % views.length;
-        setTeamsSubView(views[nextIdx]);
+        setTeamsSubView(views[(idx + delta + views.length) % views.length]);
         break;
       }
       case TABS.GRADE_POINTS: {
         const views: ('CODES' | 'GRADES')[] = ['CODES', 'GRADES'];
         const idx = views.indexOf(gradeSubView);
-        const nextIdx = (idx + delta + views.length) % views.length;
-        setGradeSubView(views[nextIdx]);
+        setGradeSubView(views[(idx + delta + views.length) % views.length]);
         break;
       }
       case TABS.JUDGES_MANAGEMENT: {
         const views: ('ASSIGNMENTS' | 'REGISTRY' | 'OVERVIEW')[] = ['ASSIGNMENTS', 'REGISTRY', 'OVERVIEW'];
         const idx = views.indexOf(judgesSubView);
-        const nextIdx = (idx + delta + views.length) % views.length;
-        setJudgesSubView(views[nextIdx]);
+        setJudgesSubView(views[(idx + delta + views.length) % views.length]);
         break;
       }
       case TABS.GENERAL_SETTINGS: {
         const views = ['details', 'display', 'users', 'instructions', 'data'];
         const idx = views.indexOf(settingsSubView);
-        const nextIdx = (idx + delta + views.length) % views.length;
-        setSettingsSubView(views[nextIdx]);
+        setSettingsSubView(views[(idx + delta + views.length) % views.length]);
         break;
       }
     }
@@ -235,10 +261,9 @@ const App: React.FC = () => {
   const navigateMainTab = useCallback((direction: 'next' | 'prev') => {
     const flatTabs = SIDEBAR_GROUPS.flatMap(g => g.tabs).filter(t => hasPermission(t));
     const idx = flatTabs.indexOf(activeTab);
-    if (idx === -1) return; 
+    if (idx === -1) return;
     const delta = direction === 'next' ? 1 : -1;
-    const nextIdx = (idx + delta + flatTabs.length) % flatTabs.length;
-    handleSetActiveTab(flatTabs[nextIdx]);
+    handleSetActiveTab(flatTabs[(idx + delta + flatTabs.length) % flatTabs.length]);
   }, [activeTab, hasPermission, handleSetActiveTab]);
 
   useEffect(() => {
@@ -258,12 +283,10 @@ const App: React.FC = () => {
       if (fingerCount === 1) {
         if (!isSidebarExpanded && deltaX > 70) setIsSidebarExpanded(true);
         else if (isSidebarExpanded && deltaX < -70) setIsSidebarExpanded(false);
-      } 
-      else if (fingerCount === 2) {
+      } else if (fingerCount === 2) {
         if (deltaX < -70) navigateSubView('next');
         else if (deltaX > 70) navigateSubView('prev');
-      }
-      else if (fingerCount === 3) {
+      } else if (fingerCount === 3) {
         if (deltaX < -70) navigateMainTab('next');
         else if (deltaX > 70) navigateMainTab('prev');
       }
@@ -278,8 +301,8 @@ const App: React.FC = () => {
 
   const toggleSidebarExpansion = () => setIsSidebarExpanded(prev => !prev);
   const handleBackdropClick = () => {
-      if (document.activeElement?.tagName === 'INPUT') return;
-      setIsSidebarExpanded(false);
+    if (document.activeElement?.tagName === 'INPUT') return;
+    setIsSidebarExpanded(false);
   };
 
   const handleMainScroll = (e: React.UIEvent<HTMLElement>) => {
@@ -287,8 +310,8 @@ const App: React.FC = () => {
     const currentScrollY = e.currentTarget.scrollTop;
     const deltaY = currentScrollY - lastScrollY.current;
     if (currentScrollY > 60) {
-        if (deltaY > 10) { if (isHeaderVisible) setIsHeaderVisible(false); }
-        else if (deltaY < -10) { if (!isHeaderVisible) setIsHeaderVisible(true); }
+      if (deltaY > 10) { if (isHeaderVisible) setIsHeaderVisible(false); }
+      else if (deltaY < -10) { if (!isHeaderVisible) setIsHeaderVisible(true); }
     } else { if (!isHeaderVisible) setIsHeaderVisible(true); }
     lastScrollY.current = currentScrollY;
   };
@@ -326,14 +349,16 @@ const App: React.FC = () => {
       case TABS.CREATIVE_STUDIO: return <CreativeStudio isMobile={isMobile} />;
       case TABS.PROJECTOR: return <ProjectorView onNavigate={handleSetActiveTab} />;
       case TABS.DASHBOARD: return <DashboardPage setActiveTab={handleSetActiveTab} theme={theme} />;
+      case TABS.PARTICIPANT_PORTAL: return <ParticipantPortal initialChestNumber={chestParam} onBackToHome={() => handleSetActiveTab(TABS.LANDING)} />;
       default: return <LandingPage theme={theme} toggleTheme={(t) => toggleTheme(t)} settings={state.settings} />;
     }
   };
 
   if (loading || !state) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-amazio-light-bg dark:bg-amazio-bg transition-colors">
-        <div className="text-center relative">
+      <div className="relative flex items-center justify-center min-h-screen bg-amazio-light-bg dark:bg-amazio-bg transition-colors overflow-hidden">
+        <AmbientBackground />
+        <div className="text-center relative z-10">
           <div className="absolute inset-0 bg-emerald-500/10 blur-xl rounded-full"></div>
           <svg className="animate-spin h-12 w-12 text-emerald-600 dark:text-emerald-400 mx-auto relative z-10" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
@@ -346,7 +371,19 @@ const App: React.FC = () => {
   }
 
   if (activeTab === TABS.LANDING) {
-     return <LandingPage theme={theme} toggleTheme={(t) => toggleTheme(t)} settings={state.settings} />;
+    return <LandingPage theme={theme} toggleTheme={(t) => toggleTheme(t)} settings={state.settings} />;
+  }
+
+  if (activeTab === TABS.PARTICIPANT_PORTAL && !currentUser) {
+    return (
+      <div className="relative min-h-screen bg-amazio-light-bg dark:bg-amazio-bg text-amazio-primary dark:text-zinc-100 overflow-x-hidden">
+        <AmbientBackground />
+        <div className="relative z-10">
+          <GlobalFontManager />
+          <ParticipantPortal initialChestNumber={chestParam} onBackToHome={() => handleSetActiveTab(TABS.LANDING)} />
+        </div>
+      </div>
+    );
   }
 
   if (!currentUser && !hasPermission(activeTab)) {
@@ -355,10 +392,13 @@ const App: React.FC = () => {
 
   if (isProjectorMode) {
     return (
-        <div className="min-h-screen bg-black overflow-hidden relative">
-            <GlobalFontManager />
-            {renderContent()}
+      <div className="min-h-screen bg-black overflow-hidden relative">
+        <AmbientBackground forceDark={true} />
+        <div className="relative z-10 min-h-screen">
+          <GlobalFontManager />
+          {renderContent()}
         </div>
+      </div>
     );
   }
 
@@ -366,7 +406,8 @@ const App: React.FC = () => {
   const isFullHeightTab = activeTab === TABS.CREATIVE_STUDIO || activeTab === TABS.ITEM_TIMER;
 
   return (
-    <div className="relative min-h-screen flex font-sans overflow-hidden text-amazio-primary dark:text-zinc-100 bg-amazio-light-bg dark:bg-amazio-bg">
+    <div className="relative min-h-screen flex font-sans overflow-hidden text-[#1C1917] dark:text-zinc-100 bg-amazio-light-bg dark:bg-amazio-bg">
+      <AmbientBackground />
       <GlobalFontManager />
       {currentUser && isMobile && state.settings.enableFloatingNav === true && !isSidebarExpanded && !isMobileSticky && (
         <FloatingNavRail activeTab={activeTab} setActiveTab={handleSetActiveTab} hasPermission={hasPermission} />
@@ -377,19 +418,28 @@ const App: React.FC = () => {
       {currentUser && (
         <Sidebar activeTab={activeTab} setActiveTab={handleSetActiveTab} isExpanded={isSidebarExpanded} isOpen={isSidebarOpen} toggleSidebar={toggleSidebarExpansion} isMobile={isMobile} handleLogout={logout} currentUser={currentUser} hasPermission={hasPermission} />
       )}
-      <div className={`flex-1 flex flex-col h-screen max-w-full overflow-hidden relative transition-all duration-500 ease-in-out ${currentUser && state.settings.enableFloatingNav === true && isMobile && !isSidebarExpanded && !isMobileSticky ? 'pl-0' : ''} ${currentUser && isMobileSticky ? 'pl-[50px]' : ''}`}>
-        <Header pageTitle={activeTab} onMenuClick={toggleSidebarExpansion} handleLogout={logout} currentUser={currentUser} theme={theme} toggleTheme={toggleTheme} isVisible={isHeaderVisible} onTitleClick={() => handleSetActiveTab(TABS.LANDING)} />
-        <main ref={mainContentRef} onScroll={handleMainScroll} onClick={handleContentClick} className={`flex-1 overflow-y-auto relative scroll-smooth custom-scrollbar ${isFullHeightTab ? 'p-0' : 'px-4 py-4 md:px-6 md:py-6'} pb-[env(safe-area-inset-bottom)]`}>
-            <div className={`transition-all ${isFullHeightTab ? 'flex-1 h-full flex flex-col' : activeTab === TABS.SCORING_RESULTS ? 'max-w-6xl xl:max-w-7xl mx-auto md:space-y-8 sm:space-y-6' : 'max-w-5xl mx-auto md:space-y-8 sm:space-y-6'}`}>
-                {!isFullHeightTab && (
-                  <div className="md:hidden">
-                    <div className="h-14"></div>
-                  </div>
-                )}
-                {activeTab !== TABS.CREATIVE_STUDIO && activeTab !== TABS.ITEM_TIMER && <InstructionDisplay pageTitle={activeTab} />}
-                {renderContent()}
-            </div>
-            {!isFullHeightTab && <div className="h-12 md:h-16"></div>}
+      <div className={`flex-1 flex flex-col h-screen max-w-full overflow-hidden relative z-10 transition-all duration-500 ease-in-out ${currentUser && state.settings.enableFloatingNav === true && isMobile && !isSidebarExpanded && !isMobileSticky ? 'pl-0' : ''} ${currentUser && isMobileSticky ? 'pl-[68px]' : ''}`}>
+        <Header
+          pageTitle={activeTab}
+          onMenuClick={toggleSidebarExpansion}
+          handleLogout={logout}
+          currentUser={currentUser}
+          theme={theme}
+          toggleTheme={toggleTheme}
+          isVisible={isHeaderVisible}
+          onTitleClick={() => handleSetActiveTab(TABS.LANDING)}
+          isMobileSticky={isMobileSticky}
+          isFullHeightTab={isFullHeightTab}
+        />
+        <main ref={mainContentRef} onScroll={handleMainScroll} onClick={handleContentClick} className={`flex-1 overflow-y-auto relative scroll-smooth custom-scrollbar ${isFullHeightTab ? 'p-0' : 'px-4 py-5 md:px-8 md:py-8'} pb-[env(safe-area-inset-bottom)]`}>
+          {!isFullHeightTab && (
+            <div className="md:hidden shrink-0 h-[calc(3.5rem+env(safe-area-inset-top))]" />
+          )}
+          <div className={`transition-all ${isFullHeightTab ? 'flex-1 h-full flex flex-col' : activeTab === TABS.SCORING_RESULTS ? 'max-w-6xl xl:max-w-7xl mx-auto space-y-6' : 'max-w-5xl mx-auto space-y-6'}`}>
+            {activeTab !== TABS.CREATIVE_STUDIO && activeTab !== TABS.ITEM_TIMER && <InstructionDisplay pageTitle={activeTab} />}
+            {renderContent()}
+          </div>
+          {!isFullHeightTab && <div className="h-12 md:h-16" />}
         </main>
       </div>
     </div>

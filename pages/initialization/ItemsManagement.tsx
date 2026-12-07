@@ -935,18 +935,18 @@ const ItemsManagement: React.FC = () => {
 
     return (
         <div className="space-y-4 sm:space-y-10 pb-10 animate-in fade-in duration-700 relative">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>
-                    <h2 className="text-3xl sm:text-5xl font-black font-serif text-amazio-primary dark:text-white tracking-tighter uppercase leading-none">Items & Participants</h2>
-                    <p className="text-xs sm:text-lg text-zinc-500 dark:text-zinc-400 mt-2 sm:mt-3 font-medium italic">System configuration for events and delegacy.</p>
+                    <h2 className="text-3xl font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight leading-tight">Items & Participants</h2>
+                    <p className="text-sm text-[#6B645E] dark:text-zinc-400 mt-1">System configuration for events and delegacy.</p>
                 </div>
-                <div className="flex items-center gap-3 pb-1">
-                    <div className="px-4 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-sm">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Registry:</span>
-                        <span className="ml-2 text-sm font-black text-amazio-primary dark:text-white tabular-nums">
+                <div className="flex items-center gap-3 pb-0.5">
+                    <div className="px-4 py-1.5 bg-white dark:bg-zinc-900 border border-[#EAE4DD] dark:border-zinc-800 rounded-full shadow-xs">
+                        <span className="text-xs font-medium text-[#6B645E]">Registry:</span>
+                        <span className="ml-1.5 text-sm font-bold text-[#1C1917] dark:text-white tabular-nums">
                             {activeTab === 'ITEMS' ? filteredAndSortedItems.length : registryEntries.length}
                         </span>
-                        <span className="ml-1 text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Records</span>
+                        <span className="ml-1 text-xs font-medium text-[#6B645E]">Records</span>
                     </div>
                 </div>
             </div>

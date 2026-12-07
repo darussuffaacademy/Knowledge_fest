@@ -17,6 +17,7 @@ export enum ResultStatus {
 }
 
 export enum UserRole {
+    ADMIN = 'Admin',
     MANAGER = 'Manager',
     TEAM_LEADER = 'Team Leader',
     THIRD_PARTY = 'Third Party',
@@ -143,6 +144,14 @@ export interface Settings {
   autoCodeAssignment?: boolean;
   enableFloatingNav?: boolean; 
   mobileSidebarMode?: 'floating' | 'sticky'; 
+  adminAccessCode?: string;
+  adminCodeProtectedEdits?: {
+      festivalEditions?: boolean;
+      institutionCore?: boolean;
+      eventBranding?: boolean;
+      homePage?: boolean;
+      operators?: boolean;
+  };
   
   eventDays?: string[];
   stages?: string[];
@@ -152,6 +161,18 @@ export interface Settings {
   projector?: ProjectorSettings;
 
   defaultPoints: {
+    single: {
+      first: number;
+      second: number;
+      third: number;
+    };
+    group: {
+      first: number;
+      second: number;
+      third: number;
+    };
+  };
+  standingRewards?: {
     single: {
       first: number;
       second: number;

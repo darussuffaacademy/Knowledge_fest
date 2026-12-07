@@ -575,12 +575,12 @@ const TeamsAndCategories: React.FC = () => {
 
     return (
         <div className="space-y-6 sm:space-y-10 pb-24 animate-in fade-in duration-700 relative">
-            <div className="hidden md:flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+            <div className="hidden md:flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>
-                    <h2 className="text-5xl font-black font-serif text-amazio-primary dark:text-white tracking-tighter uppercase leading-none">
+                    <h2 className="text-3xl font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight leading-tight">
                         {activeTab === 'TEAMS' ? 'Organizational Units' : 'Participation Scopes'}
                     </h2>
-                    <p className="text-zinc-500 dark:text-zinc-400 mt-3 font-medium text-lg italic">
+                    <p className="text-sm text-[#6B645E] dark:text-zinc-400 mt-1">
                         {activeTab === 'TEAMS' ? 'Management of house teams and leadership.' : 'Configuration of participation levels and limits.'}
                     </p>
                 </div>

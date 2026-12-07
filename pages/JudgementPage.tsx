@@ -1,5 +1,5 @@
 
-import { AlertTriangle, ArrowLeft, Award, Calculator, Check, CheckCircle2, ChevronDown, ClipboardEdit, Clock, Edit3, Eye, FileText, Filter, LayoutGrid, Lock, LockOpen, Medal, Megaphone, Save, Search, ShieldAlert, Sparkles, Star, Tag, Trash2, Trophy, UploadCloud, User, UserCheck, Users, X, RefreshCw } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Award, Calculator, Check, CheckCircle2, ChevronDown, ClipboardEdit, Clock, Edit3, Eye, FileText, Filter, LayoutGrid, Lock, LockOpen, Medal, Megaphone, Save, Search, ShieldAlert, Sparkles, Star, Tag, Trash2, Trophy, UploadCloud, User, UserCheck, Users, X, RefreshCw, RotateCcw } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import Card from '../components/Card';
 import { useFirebase } from '../hooks/useFirebase';
@@ -50,6 +50,7 @@ interface ResultCardProps {
     onEdit: () => void;
     onUnlock?: (item: Item) => void;
     onDeclare?: (item: Item) => void;
+    onUndeclare?: (item: Item) => void;
     onUpdateTally?: (item: Item) => void;
 }
 
@@ -63,6 +64,7 @@ const ResultCard: React.FC<ResultCardProps> = ({
     onEdit, 
     onUnlock, 
     onDeclare, 
+    onUndeclare,
     onUpdateTally 
 }) => {
     const isDeclared = status === ResultStatus.DECLARED;
@@ -100,35 +102,27 @@ const ResultCard: React.FC<ResultCardProps> = ({
     const winnersCount = result?.winners?.filter(w => w.position !== null && w.position !== undefined)?.length || 0;
 
     return (
-        <div className={`group relative flex flex-col h-full rounded-2xl sm:rounded-3xl border-2 transition-all duration-300 hover:shadow-xl bg-white dark:bg-[#121412] ${
-            isDeclared 
-                ? 'border-emerald-500/30 hover:border-emerald-500/50 shadow-emerald-500/5' 
-                : isUpdated 
-                ? 'border-indigo-500/30 hover:border-indigo-500/50 shadow-indigo-500/5' 
-                : isDraft
-                ? 'border-amber-500/30 hover:border-amber-500/50 shadow-amber-500/5'
-                : 'border-zinc-200/80 dark:border-white/10 hover:border-zinc-300 dark:hover:border-white/20'
-        }`}>
+        <div className="group relative flex flex-col h-full rounded-2xl border border-[#EAE4DD] dark:border-zinc-800 bg-white dark:bg-[#141416] shadow-soft-card hover:shadow-[0_12px_30px_-10px_rgba(24,20,18,0.12)] dark:hover:shadow-[0_14px_34px_-10px_rgba(0,0,0,0.55)] transition-all duration-300 overflow-hidden">
             {/* Card Top Bar */}
-            <div className="p-4 sm:p-5 pb-2 flex items-center justify-between gap-2">
-                <div className={`px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-wider border flex items-center gap-1.5 transition-all ${statusInfo.badgeClass}`}>
+            <div className="p-4 sm:p-5 pb-2.5 flex items-center justify-between gap-2">
+                <div className={`px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wider border flex items-center gap-1.5 transition-all ${statusInfo.badgeClass}`}>
                     {statusInfo.icon}
                     <span>{statusInfo.label}</span>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
                     {item.code && (
-                        <span className="px-2 py-0.5 rounded-lg bg-zinc-100 dark:bg-zinc-800/80 text-zinc-500 dark:text-zinc-400 text-[10px] font-mono font-bold tracking-wider border border-zinc-200/60 dark:border-zinc-700/60">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#FAF6F2] dark:bg-zinc-800/80 text-[#6B645E] dark:text-zinc-400 text-[10px] font-mono font-bold tracking-wider border border-[#EAE4DD] dark:border-zinc-700/60">
                             #{item.code}
                         </span>
                     )}
                     {isDeclared && onUnlock && (
                         <button 
                             onClick={(e) => { e.stopPropagation(); onUnlock(item); }} 
-                            className="px-2.5 py-1 rounded-lg text-amber-600 dark:text-amber-400 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/30 dark:hover:bg-amber-900/50 border border-amber-200 dark:border-amber-800 transition-all hover:scale-105 active:scale-95 text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shadow-xs"
+                            className="px-2.5 py-1 rounded-full text-amber-700 dark:text-amber-400 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/30 dark:hover:bg-amber-900/50 border border-amber-200 dark:border-amber-800 transition-all hover:scale-105 active:scale-95 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1"
                             title="Unlock event to revert to draft and enable score editing"
                         >
-                            <LockOpen size={12} strokeWidth={2.5} />
+                            <LockOpen size={11} strokeWidth={2.5} />
                             <span>Unlock</span>
                         </button>
                     )}
@@ -136,40 +130,40 @@ const ResultCard: React.FC<ResultCardProps> = ({
             </div>
 
             {/* Card Content */}
-            <div className="p-4 sm:p-5 pt-1.5 flex-grow flex flex-col justify-between">
+            <div className="p-4 sm:p-5 pt-1 flex-grow flex flex-col justify-between">
                 <div>
-                    <div className="flex items-center gap-1.5 mb-1">
+                    <div className="flex items-center gap-1.5 mb-1.5">
                         <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: catColor }} />
                         <p className="text-[10px] sm:text-xs font-black uppercase tracking-widest truncate" style={{ color: catColor }}>
                             {categoryName}
                         </p>
                     </div>
 
-                    <h3 className="text-base sm:text-lg font-black font-serif uppercase tracking-tight leading-snug text-amazio-primary dark:text-zinc-100 line-clamp-2">
+                    <h3 className="text-base sm:text-lg font-bold font-serif uppercase tracking-tight leading-snug text-amazio-primary dark:text-rose-500 line-clamp-2">
                         {item.name}
                     </h3>
 
                     {/* Metadata tags */}
-                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-3">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-3.5">
                         <span 
-                            className="px-2 py-0.5 rounded-md text-[9px] sm:text-[10px] font-black uppercase tracking-wider border"
+                            className="px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-wider border"
                             style={{ backgroundColor: perfColor + '12', color: perfColor, borderColor: perfColor + '30' }}
                         >
                             {item.performanceType}
                         </span>
                         <span 
-                            className="px-2 py-0.5 rounded-md text-[9px] sm:text-[10px] font-black uppercase tracking-wider border"
+                            className="px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-wider border"
                             style={{ backgroundColor: typeColor + '12', color: typeColor, borderColor: typeColor + '30' }}
                         >
                             {item.type}
                         </span>
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] sm:text-[10px] font-bold text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800/60 border border-zinc-200/80 dark:border-zinc-700/60">
-                            <Users size={11} className="shrink-0 text-zinc-400" />
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold text-[#57534E] dark:text-zinc-400 bg-[#FAF6F2] dark:bg-zinc-800/70 border border-[#EAE4DD] dark:border-zinc-700/60">
+                            <Users size={11} className="shrink-0 text-[#8E857E]" />
                             <span>{participantCount} {item.type === ItemType.GROUP ? 'Groups' : 'Participants'}</span>
                         </span>
                         {scheduledInfo && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] sm:text-[10px] font-bold text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800/60 border border-zinc-200/80 dark:border-zinc-700/60">
-                                <Clock size={11} className="shrink-0 text-zinc-400" />
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold text-[#57534E] dark:text-zinc-400 bg-[#FAF6F2] dark:bg-zinc-800/70 border border-[#EAE4DD] dark:border-zinc-700/60">
+                                <Clock size={11} className="shrink-0 text-[#8E857E]" />
                                 <span>{scheduledInfo.stage} · {scheduledInfo.time}</span>
                             </span>
                         )}
@@ -179,34 +173,34 @@ const ResultCard: React.FC<ResultCardProps> = ({
                 {/* Status Indicator Bar */}
                 {isDeclared ? (
                     <div className="mt-3.5 py-2 px-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/25 border border-emerald-200/70 dark:border-emerald-800/50 flex items-center justify-between text-xs text-emerald-900 dark:text-emerald-200">
-                        <span className="flex items-center gap-1.5 font-bold">
+                        <span className="flex items-center gap-1.5 font-semibold">
                             <Trophy size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                             <span>Official Verdict Live</span>
                         </span>
-                        <span className="text-[10px] font-black text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
+                        <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
                             {winnersCount > 0 ? `${winnersCount} Positions` : 'Active'}
                         </span>
                     </div>
                 ) : isUpdated ? (
-                    <div className="mt-3.5 py-2 px-3 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/25 border border-indigo-200/70 dark:border-indigo-800/50 flex items-center justify-between text-xs text-indigo-900 dark:text-indigo-200">
-                        <span className="flex items-center gap-1.5 font-bold">
-                            <RefreshCw size={13} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
+                    <div className="mt-3.5 py-2 px-3 rounded-xl bg-[#EEF4FF] dark:bg-indigo-950/25 border border-[#D4E2F7] dark:border-indigo-800/50 flex items-center justify-between text-xs text-[#385596] dark:text-indigo-200">
+                        <span className="flex items-center gap-1.5 font-semibold">
+                            <RefreshCw size={13} className="text-[#385596] dark:text-indigo-400 shrink-0" />
                             <span>Scores Computed Internally</span>
                         </span>
-                        <span className="text-[10px] font-black text-indigo-700 dark:text-indigo-400 uppercase tracking-wider">
+                        <span className="text-[10px] font-bold text-[#385596] dark:text-indigo-400 uppercase tracking-wider">
                             Hidden from Public
                         </span>
                     </div>
                 ) : null}
             </div>
 
-            {/* Action Buttons: Score, Update, Declare */}
-            <div className="p-4 sm:p-5 pt-3 sm:pt-4 border-t border-zinc-100 dark:border-zinc-800/80 mt-auto">
-                <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+            {/* Action Buttons: Score, Update, Declare, Undeclare */}
+            <div className="p-4 sm:p-5 pt-3 sm:pt-3.5 border-t border-[#F2EDE7] dark:border-zinc-800/80 bg-[#FAF8F6]/60 dark:bg-white/[0.02] mt-auto">
+                <div className={`grid ${isDeclared && onUndeclare ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-2`}>
                     {/* 1. Score Button */}
                     <button 
                         onClick={onEdit}
-                        className="w-full py-2.5 px-2 rounded-xl font-black uppercase tracking-wider text-[11px] sm:text-xs shadow-sm transition-all active:scale-95 flex items-center justify-center gap-1.5 bg-amazio-primary hover:bg-zinc-800 text-white dark:bg-zinc-100 dark:hover:bg-white dark:text-zinc-950 cursor-pointer"
+                        className="w-full py-2.5 px-2.5 rounded-xl font-bold uppercase tracking-wider text-[11px] shadow-xs transition-all active:scale-95 flex items-center justify-center gap-1.5 bg-amazio-primary hover:bg-[#A81726] text-white dark:bg-rose-600 dark:hover:bg-rose-500 cursor-pointer"
                         title="Open scoring sheet to enter or inspect marks"
                     >
                         {isDeclared ? <Eye size={14} className="shrink-0" /> : <Edit3 size={14} className="shrink-0" />}
@@ -220,14 +214,14 @@ const ResultCard: React.FC<ResultCardProps> = ({
                             if (onUpdateTally) onUpdateTally(item); 
                         }}
                         disabled={!onUpdateTally}
-                        className={`w-full py-2.5 px-2 rounded-xl font-black uppercase tracking-wider text-[11px] sm:text-xs shadow-sm transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                        className={`w-full py-2.5 px-2.5 rounded-xl font-bold uppercase tracking-wider text-[11px] shadow-xs transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                             isUpdated 
-                                ? 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-indigo-500/25' 
-                                : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/80'
+                                ? 'bg-[#385596] hover:bg-[#2E467D] text-white' 
+                                : 'bg-[#EEF4FF] hover:bg-[#E1ECFF] text-[#385596] dark:bg-indigo-950/40 dark:hover:bg-indigo-900/60 dark:text-indigo-300 border border-[#D4E2F7] dark:border-indigo-800/80'
                         }`}
                         title={onUpdateTally ? "Push internal score update and calculate points" : "Requires manager permission"}
                     >
-                        <UploadCloud size={14} className="shrink-0" strokeWidth={2.5} />
+                        <UploadCloud size={14} className="shrink-0" strokeWidth={2.25} />
                         <span className="truncate">Update</span>
                     </button>
 
@@ -238,16 +232,31 @@ const ResultCard: React.FC<ResultCardProps> = ({
                             if (onDeclare) onDeclare(item); 
                         }}
                         disabled={!onDeclare}
-                        className={`w-full py-2.5 px-2 rounded-xl font-black uppercase tracking-wider text-[11px] sm:text-xs shadow-sm transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                        className={`w-full py-2.5 px-2.5 rounded-xl font-bold uppercase tracking-wider text-[11px] shadow-xs transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                             isDeclared 
-                                ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-500/25' 
+                                ? 'bg-emerald-600 hover:bg-emerald-500 text-white' 
                                 : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80'
                         }`}
                         title={onDeclare ? (isDeclared ? "Re-Declare official result" : "Declare official result to projector and leaderboard") : "Requires manager permission"}
                     >
-                        <Trophy size={14} className="shrink-0" strokeWidth={2.5} />
+                        <Trophy size={14} className="shrink-0" strokeWidth={2.25} />
                         <span className="truncate">{isDeclared ? 'Re-Declare' : 'Declare'}</span>
                     </button>
+
+                    {/* 4. Undeclare Button */}
+                    {isDeclared && onUndeclare && (
+                        <button
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onUndeclare(item);
+                            }}
+                            className="w-full py-2.5 px-2.5 rounded-xl font-bold uppercase tracking-wider text-[11px] shadow-xs transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800/80"
+                            title="Undeclare official result to revoke from live displays and leaderboard"
+                        >
+                            <RotateCcw size={14} className="shrink-0" strokeWidth={2.25} />
+                            <span className="truncate">Undeclare</span>
+                        </button>
+                    )}
                 </div>
             </div>
         </div>
@@ -327,7 +336,7 @@ const ScoringTable: React.FC<{
                                 ))}
                                 <td className="px-6 py-4">
                                     <div className="text-center font-black text-lg text-zinc-900 dark:text-white tabular-nums">
-                                        {sp.finalMark.toFixed(1)}%
+                                        {sp.finalMark > 0 ? `${sp.finalMark.toFixed(1)}%` : <span className="text-zinc-400 text-base font-mono">--</span>}
                                     </div>
                                 </td>
                                 <td className="px-6 py-4">
@@ -372,7 +381,7 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
     const [statusFilter, setStatusFilter] = useState<'ALL' | ResultStatus>('ALL');
 
     const [confirmModal, setConfirmModal] = useState<{
-        type: 'DECLARE' | 'UPDATE' | 'UNLOCK';
+        type: 'DECLARE' | 'UPDATE' | 'UNLOCK' | 'UNDECLARE';
         item: Item;
         scoring: ScoredParticipant[];
     } | null>(null);
@@ -389,7 +398,7 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
     }, [toast]);
 
     const isJudge = currentUser?.role === UserRole.JUDGE;
-    const isManager = !currentUser || currentUser?.role === UserRole.MANAGER;
+    const isManager = !currentUser || currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.MANAGER;
     const judgeId = currentUser?.judgeId;
 
     const selectedItem = useMemo(() => state?.items.find(i => i.id === selectedItemId), [state, selectedItemId]);
@@ -457,9 +466,11 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
             const tab = currentTabulation.find(t => t.itemId === item.id && t.participantId === entity.id);
             const team = state.teams.find(t => t.id === entity.teamId);
             const marks = tab?.marks || {};
-            const validMarks = Object.values(marks).filter(m => m !== null && m !== undefined && !isNaN(m as number)) as number[];
-            const finalMark = validMarks.length > 0 ? validMarks.reduce((a,b) => a+b,0) / validMarks.length : 0;
-            const grade = gradesConfig.find(g => finalMark >= g.lowerLimit && finalMark <= g.upperLimit);
+
+            const rawOverride = marks[MANUAL_OVERRIDE_ID];
+            const hasOverride = rawOverride !== null && rawOverride !== undefined && !isNaN(rawOverride as number);
+            const finalMark = hasOverride ? (rawOverride as number) : 0;
+            const grade = hasOverride ? gradesConfig.find(g => finalMark >= g.lowerLimit && finalMark <= g.upperLimit) : undefined;
             const gradePoints = grade ? (item.gradePointsOverride?.[grade.id] ?? (grade.points || 0)) : 0;
             return {
                 participantId: entity.id,
@@ -570,6 +581,16 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
         const scoring = getScoringForItem(targetItem, state.tabulation || []);
         setConfirmModal({
             type: 'UNLOCK',
+            item: targetItem,
+            scoring
+        });
+    };
+
+    const openUndeclareModal = (targetItem: Item) => {
+        if (!state) return;
+        const scoring = getScoringForItem(targetItem, state.tabulation || []);
+        setConfirmModal({
+            type: 'UNDECLARE',
             item: targetItem,
             scoring
         });
@@ -714,6 +735,58 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
         }
     };
 
+    const executeUndeclare = async (item: Item) => {
+        if (!state) return;
+        setIsSaving(true);
+        try {
+            const existingResult = (state.results || []).find(r => r.itemId === item.id);
+            const clearedWinners = (existingResult?.winners || []).map(w => ({
+                ...w,
+                position: null
+            }));
+
+            await saveResult({
+                itemId: item.id,
+                categoryId: item.categoryId,
+                status: ResultStatus.UPLOADED,
+                winners: clearedWinners
+            });
+
+            if (updateMultipleTabulationEntries) {
+                const scoring = getScoringForItem(item, state.tabulation || []);
+                const updatedTabs: TabulationEntry[] = [];
+                scoring.forEach(sp => {
+                    const entryId = `${item.id}-${sp.participantId}`;
+                    const existing = (state.tabulation || []).find(t => t.id === entryId);
+                    updatedTabs.push({
+                        id: entryId,
+                        itemId: item.id,
+                        categoryId: item.categoryId,
+                        participantId: sp.participantId,
+                        marks: existing?.marks || sp.marks || {},
+                        codeLetter: existing?.codeLetter || sp.codeLetter || '',
+                        finalMark: sp.finalMark > 0 ? sp.finalMark : null,
+                        position: null,
+                        gradeId: sp.grade?.id || null,
+                        customChestNumber: existing?.customChestNumber
+                    });
+                });
+                await updateMultipleTabulationEntries(updatedTabs);
+            }
+
+            setToast({
+                type: 'warning',
+                message: `↩ Official verdict for "${item.name}" has been UNDECLARED. Reverted to Draft status and withdrawn from public screens & leaderboard.`
+            });
+            setConfirmModal(null);
+        } catch (err: any) {
+            console.error('Undeclare error:', err);
+            setToast({ type: 'error', message: `Failed to undeclare results: ${err?.message || 'Error occurred'}` });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
     const executeSaveDraft = async (item: Item) => {
         if (!state) return;
         const scoring = getScoringForItem(item, state.tabulation || []);
@@ -759,7 +832,7 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
                         <button onClick={() => setSelectedItemId(null)} className="flex items-center gap-2 text-zinc-400 hover:text-indigo-600 font-bold text-[10px] sm:text-xs uppercase tracking-widest mb-2 sm:mb-4">
                             <ArrowLeft size={14} /> Back to Events Queue
                         </button>
-                        <h2 className="text-xl sm:text-3xl font-black font-serif text-amazio-primary dark:text-white uppercase tracking-tighter">{selectedItem.name}</h2>
+                        <h2 className="text-xl sm:text-3xl font-black font-serif text-amazio-primary dark:text-rose-500 uppercase tracking-tighter">{selectedItem.name}</h2>
                         <div className="flex items-center gap-2 mt-1">
                             <span className="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-[8px] sm:text-[10px] font-black text-zinc-500 uppercase tracking-widest border border-zinc-200 dark:border-zinc-700">{category?.name}</span>
                             <span className="px-2 py-0.5 rounded-md text-[8px] sm:text-[10px] font-black uppercase tracking-widest border" style={{ backgroundColor: getPerformanceColor(selectedItem.performanceType) + '15', color: getPerformanceColor(selectedItem.performanceType), borderColor: getPerformanceColor(selectedItem.performanceType) + '40' }}>{selectedItem.performanceType}</span>
@@ -830,6 +903,18 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
                             </button>
                         )}
 
+                        {/* Undeclare Button */}
+                        {isManager && isDeclared && (
+                            <button 
+                                onClick={() => openUndeclareModal(selectedItem)} 
+                                disabled={isSaving} 
+                                className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 rounded-xl text-xs font-black uppercase tracking-wider shadow-sm active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+                                title="Undeclare official result to revoke from live displays and leaderboard"
+                            >
+                                <RotateCcw size={14} strokeWidth={2.5}/> {isSaving ? 'Undeclaring...' : 'Undeclare'}
+                            </button>
+                        )}
+
                         {/* Unlock Button */}
                         {isManager && (isDeclared || isUpdated) && (
                             <button 
@@ -879,14 +964,27 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
                                             )}
                                         </div>
                                         <div className="text-right shrink-0">
-                                            <div className="text-2xl font-black text-zinc-900 dark:text-white leading-none tabular-nums">{sp.finalMark.toFixed(1)}%</div>
+                                            <div className="text-2xl font-black text-zinc-900 dark:text-white leading-none tabular-nums">
+                                                {sp.finalMark.toFixed(1)}%
+                                            </div>
                                         </div>
                                     </div>
                                     <div className="grid grid-cols-2 gap-2">
                                         {activeJudgeInputs.map(jid => (
                                             <div key={jid} className="relative">
-                                                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-[7px] font-black uppercase text-zinc-400 pointer-events-none">{jid === MANUAL_OVERRIDE_ID ? 'Adm' : state.judges.find((j: Judge)=>j.id===jid)?.name.substring(0,3) || 'Jdg'}</div>
-                                                <input type="number" inputMode="decimal" min="0" max="100" step="0.1" disabled={(isLocked && !isManager) || (isJudge && jid !== judgeId)} value={sp.marks[jid] ?? ''} onChange={e => handleMarkChange(sp.participantId, jid, e.target.value)} className={`w-full h-10 pl-10 pr-3 text-right font-black rounded-lg border transition-all outline-none focus:ring-2 focus:ring-indigo-500/20 ${(isLocked && !isManager) || (isJudge && jid !== judgeId) ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-400 border-transparent' : 'bg-zinc-50 dark:bg-black/40 border-zinc-200 dark:border-zinc-700 text-indigo-600 dark:text-indigo-300'}`} placeholder="--" />
+                                                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-[7px] font-black uppercase text-zinc-400 pointer-events-none">
+                                                    {jid === MANUAL_OVERRIDE_ID ? 'Adm' : state.judges.find((j: Judge)=>j.id===jid)?.name.substring(0,3) || 'Jdg'}
+                                                </div>
+                                                <input 
+                                                    type="number" 
+                                                    inputMode="decimal" 
+                                                    min="0" max="100" step="0.1" 
+                                                    disabled={(isLocked && !isManager) || (isJudge && jid !== judgeId)} 
+                                                    value={sp.marks[jid] ?? ''} 
+                                                    onChange={e => handleMarkChange(sp.participantId, jid, e.target.value)} 
+                                                    className={`w-full h-10 pl-10 pr-3 text-right font-black rounded-lg border transition-all outline-none focus:ring-2 focus:ring-indigo-500/20 ${(isLocked && !isManager) || (isJudge && jid !== judgeId) ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-400 border-transparent' : 'bg-zinc-50 dark:bg-black/40 border-zinc-200 dark:border-zinc-700 text-indigo-600 dark:text-indigo-300'}`} 
+                                                    placeholder="--" 
+                                                />
                                             </div>
                                         ))}
                                     </div>
@@ -897,7 +995,9 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
                                         {sp.grade && <div className="text-[8px] font-black text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/20 px-2 py-1 rounded-md border border-indigo-100 dark:border-indigo-800 uppercase tracking-widest">Tier {sp.grade.name}</div>}
                                     </div>
                                     <div className="text-right">
-                                        <div className="text-lg font-black text-emerald-600 dark:text-emerald-400 tabular-nums">+{sp.totalPoints}</div>
+                                        <div className="text-lg font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
+                                            +{sp.totalPoints}
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -908,7 +1008,7 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
                 {/* Confirmation Modal */}
                 {confirmModal && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-                        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl sm:rounded-3xl max-w-lg w-full p-5 sm:p-7 shadow-2xl space-y-5 animate-in zoom-in-95 duration-200">
+                        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl sm:rounded-3xl max-w-lg w-full p-5 sm:p-7 shadow-2xl space-y-5 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto custom-scrollbar">
                             <div className="flex items-start justify-between gap-3">
                                 <div className="flex items-center gap-3">
                                     <div className={`p-3 rounded-2xl ${
@@ -916,13 +1016,15 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
                                             ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 border border-emerald-200 dark:border-emerald-800' 
                                             : confirmModal.type === 'UPDATE'
                                             ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 border border-indigo-200 dark:border-indigo-800'
+                                            : confirmModal.type === 'UNDECLARE'
+                                            ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 border border-rose-200 dark:border-rose-800'
                                             : 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 border border-amber-200 dark:border-amber-800'
                                     }`}>
-                                        {confirmModal.type === 'DECLARE' ? <Trophy size={24} strokeWidth={2.5} /> : confirmModal.type === 'UPDATE' ? <UploadCloud size={24} strokeWidth={2.5} /> : <LockOpen size={24} strokeWidth={2.5} />}
+                                        {confirmModal.type === 'DECLARE' ? <Trophy size={24} strokeWidth={2.5} /> : confirmModal.type === 'UPDATE' ? <UploadCloud size={24} strokeWidth={2.5} /> : confirmModal.type === 'UNDECLARE' ? <RotateCcw size={24} strokeWidth={2.5} /> : <LockOpen size={24} strokeWidth={2.5} />}
                                     </div>
                                     <div>
-                                        <h3 className="text-lg sm:text-xl font-black font-serif text-amazio-primary dark:text-white uppercase tracking-tight">
-                                            {confirmModal.type === 'DECLARE' ? 'Declare Official Verdict' : confirmModal.type === 'UPDATE' ? 'Push Internal Update' : 'Unlock Scoring Event'}
+                                        <h3 className="text-lg sm:text-xl font-black font-serif text-amazio-primary dark:text-rose-500 uppercase tracking-tight">
+                                            {confirmModal.type === 'DECLARE' ? 'Declare Official Verdict' : confirmModal.type === 'UPDATE' ? 'Push Internal Update' : confirmModal.type === 'UNDECLARE' ? 'Undeclare Official Verdict' : 'Unlock Scoring Event'}
                                         </h3>
                                         <p className="text-xs text-zinc-500 font-medium">
                                             {confirmModal.item.name}
@@ -980,6 +1082,41 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
                                     </div>
                                 )}
 
+                                {confirmModal.type === 'UNDECLARE' && (
+                                    <>
+                                        <div className="p-3.5 bg-rose-50/70 dark:bg-rose-950/20 border border-rose-200/80 dark:border-rose-900 rounded-xl text-xs text-rose-800 dark:text-rose-200 leading-relaxed font-medium">
+                                            Undeclaring will <strong>revoke the official verdict</strong> from <strong>Live Projector Displays</strong>, the <strong>Participant Portal</strong>, and withdraw points from <strong>Team Leaderboard Tallies</strong>. The event will return to <strong>Draft</strong> status so marks can be re-evaluated or edited.
+                                        </div>
+
+                                        {podiumWinners.length > 0 && (
+                                            <div className="space-y-2">
+                                                <div className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Current Declared Winners (To Be Revoked)</div>
+                                                <div className="space-y-1.5">
+                                                    {podiumWinners.slice(0, 3).map(winner => (
+                                                        <div key={winner.participantId} className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-50 dark:bg-black/30 border border-zinc-100 dark:border-white/5">
+                                                            <div className="flex items-center gap-2">
+                                                                <span className={`w-6 h-6 rounded-lg flex items-center justify-center font-black text-xs ${
+                                                                    winner.rank === 1 ? 'bg-amber-400 text-amber-950' : winner.rank === 2 ? 'bg-slate-200 text-slate-700' : 'bg-orange-200 text-orange-800'
+                                                                }`}>
+                                                                    {winner.rank}
+                                                                </span>
+                                                                <div>
+                                                                    <div className="text-xs font-black uppercase text-amazio-primary dark:text-white truncate max-w-[200px]">{winner.participantName}</div>
+                                                                    <div className="text-[9px] text-zinc-400 uppercase font-bold">{winner.teamName}</div>
+                                                                </div>
+                                                            </div>
+                                                            <div className="text-right">
+                                                                <div className="text-xs font-mono font-black text-indigo-600 dark:text-indigo-400">{winner.finalMark.toFixed(1)}%</div>
+                                                                <div className="text-[9px] font-black text-rose-600 dark:text-rose-400">Rank {winner.rank}</div>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+
                                 {confirmModal.type === 'UNLOCK' && (
                                     <div className="p-3.5 bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900 rounded-xl text-xs text-amber-800 dark:text-amber-200 leading-relaxed font-medium">
                                         Unlocking this event will revert its status back to <strong>Draft</strong>, allowing judges and operators to edit marks freely.
@@ -999,6 +1136,7 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
                                     onClick={() => {
                                         if (confirmModal.type === 'DECLARE') executeDeclare(confirmModal.item, confirmModal.scoring);
                                         else if (confirmModal.type === 'UPDATE') executePushUpdate(confirmModal.item, confirmModal.scoring);
+                                        else if (confirmModal.type === 'UNDECLARE') executeUndeclare(confirmModal.item);
                                         else executeUnlock(confirmModal.item);
                                     }}
                                     disabled={isSaving}
@@ -1007,10 +1145,12 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
                                             ? 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-500/25' 
                                             : confirmModal.type === 'UPDATE'
                                             ? 'bg-indigo-600 hover:bg-indigo-500 shadow-indigo-500/25'
+                                            : confirmModal.type === 'UNDECLARE'
+                                            ? 'bg-rose-600 hover:bg-rose-500 shadow-rose-500/25'
                                             : 'bg-amber-600 hover:bg-amber-500 shadow-amber-500/25'
                                     }`}
                                 >
-                                    {isSaving ? 'Processing...' : confirmModal.type === 'DECLARE' ? 'Confirm & Declare' : confirmModal.type === 'UPDATE' ? 'Confirm & Update' : 'Confirm & Unlock'}
+                                    {isSaving ? 'Processing...' : confirmModal.type === 'DECLARE' ? 'Confirm & Declare' : confirmModal.type === 'UPDATE' ? 'Confirm & Update' : confirmModal.type === 'UNDECLARE' ? 'Confirm & Undeclare' : 'Confirm & Unlock'}
                                 </button>
                             </div>
                         </div>
@@ -1046,22 +1186,22 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
 
     return (
         <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-700 pb-24">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>
-                    <h2 className="text-3xl sm:text-5xl font-black font-serif text-amazio-primary dark:text-white tracking-tighter uppercase leading-none">Scoring Terminal</h2>
-                    <p className="text-xs sm:text-lg text-zinc-500 dark:text-zinc-400 mt-2 sm:mt-3 font-medium italic">Manage competition verdicts and global standings.</p>
+                    <h2 className="text-3xl font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight leading-tight">Scoring Terminal</h2>
+                    <p className="text-sm text-[#6B645E] dark:text-zinc-400 mt-1">Manage competition verdicts and global standings.</p>
                 </div>
-                <div className="flex items-center gap-3 pb-1">
-                    <div className="px-4 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-sm">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Registry:</span>
-                        <span className="ml-2 text-sm font-black text-amazio-primary dark:text-white tabular-nums">{filteredItems.length}</span>
-                        <span className="ml-1 text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Events</span>
+                <div className="flex items-center gap-3 pb-0.5">
+                    <div className="px-4 py-1.5 bg-white dark:bg-zinc-900 border border-[#EAE4DD] dark:border-zinc-800 rounded-full shadow-xs">
+                        <span className="text-xs font-medium text-[#6B645E]">Registry:</span>
+                        <span className="ml-1.5 text-sm font-bold text-[#1C1917] dark:text-white tabular-nums">{filteredItems.length}</span>
+                        <span className="ml-1 text-xs font-medium text-[#6B645E]">Events</span>
                     </div>
                 </div>
             </div>
 
             {/* Status Filter Tabs */}
-            <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-zinc-100 dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 w-fit">
+            <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-white dark:bg-[#141416] rounded-full border border-[#EAE4DD] dark:border-zinc-800 shadow-soft-card w-fit max-w-full">
                 {[
                     { id: 'ALL', label: 'All Events', count: (state.items || []).length },
                     { id: ResultStatus.NOT_UPLOADED, label: 'Pending', count: (state.items || []).filter(i => !(state.results || []).some(r => r.itemId === i.id) || (state.results || []).find(r => r.itemId === i.id)?.status === ResultStatus.NOT_UPLOADED).length },
@@ -1072,15 +1212,15 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
                     <button
                         key={tab.id}
                         onClick={() => setStatusFilter(tab.id as any)}
-                        className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 ${
+                        className={`px-3.5 py-1.5 rounded-full text-[11px] font-semibold transition-all flex items-center gap-1.5 ${
                             statusFilter === tab.id
-                                ? 'bg-white dark:bg-zinc-800 text-amazio-primary dark:text-white shadow-sm'
-                                : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100'
+                                ? 'bg-[#EEF4FF] text-[#385596] dark:bg-white/[0.12] dark:text-white shadow-xs'
+                                : 'text-[#6B645E] dark:text-zinc-400 hover:text-[#1C1917] dark:hover:text-zinc-100'
                         }`}
                     >
                         <span>{tab.label}</span>
-                        <span className={`px-1.5 py-0.2 rounded-md text-[9px] font-bold ${
-                            statusFilter === tab.id ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400' : 'bg-zinc-200/60 dark:bg-zinc-800 text-zinc-400'
+                        <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
+                            statusFilter === tab.id ? 'bg-white/80 dark:bg-white/10 text-[#385596] dark:text-white' : 'bg-[#FAF6F2] dark:bg-zinc-800 text-[#8E857E]'
                         }`}>
                             {tab.count}
                         </span>
@@ -1088,7 +1228,7 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
                 ))}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
                 {filteredItems.map(item => (
                     <ResultCard 
                         key={item.id} 
@@ -1100,6 +1240,7 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
                         scheduledInfo={(state.schedule || []).find(s => s.itemId === item.id)}
                         onEdit={() => setSelectedItemId(item.id)}
                         onDeclare={isManager ? () => openDeclareModal(item) : undefined}
+                        onUndeclare={isManager ? () => openUndeclareModal(item) : undefined}
                         onUpdateTally={isManager ? () => openUpdateModal(item) : undefined}
                         onUnlock={isManager ? () => openUnlockModal(item) : undefined}
                     />
@@ -1115,7 +1256,7 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
             {/* Confirmation Modal in Queue View */}
             {confirmModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-                    <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl sm:rounded-3xl max-w-lg w-full p-5 sm:p-7 shadow-2xl space-y-5 animate-in zoom-in-95 duration-200">
+                    <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl sm:rounded-3xl max-w-lg w-full p-5 sm:p-7 shadow-2xl space-y-5 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto custom-scrollbar">
                         <div className="flex items-start justify-between gap-3">
                             <div className="flex items-center gap-3">
                                 <div className={`p-3 rounded-2xl ${
@@ -1123,13 +1264,15 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
                                         ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 border border-emerald-200 dark:border-emerald-800' 
                                         : confirmModal.type === 'UPDATE'
                                         ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 border border-indigo-200 dark:border-indigo-800'
+                                        : confirmModal.type === 'UNDECLARE'
+                                        ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 border border-rose-200 dark:border-rose-800'
                                         : 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 border border-amber-200 dark:border-amber-800'
                                 }`}>
-                                    {confirmModal.type === 'DECLARE' ? <Trophy size={24} strokeWidth={2.5} /> : confirmModal.type === 'UPDATE' ? <UploadCloud size={24} strokeWidth={2.5} /> : <LockOpen size={24} strokeWidth={2.5} />}
+                                    {confirmModal.type === 'DECLARE' ? <Trophy size={24} strokeWidth={2.5} /> : confirmModal.type === 'UPDATE' ? <UploadCloud size={24} strokeWidth={2.5} /> : confirmModal.type === 'UNDECLARE' ? <RotateCcw size={24} strokeWidth={2.5} /> : <LockOpen size={24} strokeWidth={2.5} />}
                                 </div>
                                 <div>
-                                    <h3 className="text-lg sm:text-xl font-black font-serif text-amazio-primary dark:text-white uppercase tracking-tight">
-                                        {confirmModal.type === 'DECLARE' ? 'Declare Official Verdict' : confirmModal.type === 'UPDATE' ? 'Push Internal Update' : 'Unlock Scoring Event'}
+                                    <h3 className="text-lg sm:text-xl font-black font-serif text-amazio-primary dark:text-rose-500 uppercase tracking-tight">
+                                        {confirmModal.type === 'DECLARE' ? 'Declare Official Verdict' : confirmModal.type === 'UPDATE' ? 'Push Internal Update' : confirmModal.type === 'UNDECLARE' ? 'Undeclare Official Verdict' : 'Unlock Scoring Event'}
                                     </h3>
                                     <p className="text-xs text-zinc-500 font-medium">
                                         {confirmModal.item.name}
@@ -1187,6 +1330,41 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
                                 </div>
                             )}
 
+                            {confirmModal.type === 'UNDECLARE' && (
+                                <>
+                                    <div className="p-3.5 bg-rose-50/70 dark:bg-rose-950/20 border border-rose-200/80 dark:border-rose-900 rounded-xl text-xs text-rose-800 dark:text-rose-200 leading-relaxed font-medium">
+                                        Undeclaring will <strong>revoke the official verdict</strong> from <strong>Live Projector Displays</strong>, the <strong>Participant Portal</strong>, and withdraw points from <strong>Team Leaderboard Tallies</strong>. The event will return to <strong>Draft</strong> status so marks can be re-evaluated or edited.
+                                    </div>
+
+                                    {podiumWinners.length > 0 && (
+                                        <div className="space-y-2">
+                                            <div className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Current Declared Winners (To Be Revoked)</div>
+                                            <div className="space-y-1.5">
+                                                {podiumWinners.slice(0, 3).map(winner => (
+                                                    <div key={winner.participantId} className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-50 dark:bg-black/30 border border-zinc-100 dark:border-white/5">
+                                                        <div className="flex items-center gap-2">
+                                                            <span className={`w-6 h-6 rounded-lg flex items-center justify-center font-black text-xs ${
+                                                                winner.rank === 1 ? 'bg-amber-400 text-amber-950' : winner.rank === 2 ? 'bg-slate-200 text-slate-700' : 'bg-orange-200 text-orange-800'
+                                                            }`}>
+                                                                {winner.rank}
+                                                            </span>
+                                                            <div>
+                                                                <div className="text-xs font-black uppercase text-amazio-primary dark:text-white truncate max-w-[200px]">{winner.participantName}</div>
+                                                                <div className="text-[9px] text-zinc-400 uppercase font-bold">{winner.teamName}</div>
+                                                            </div>
+                                                        </div>
+                                                        <div className="text-right">
+                                                            <div className="text-xs font-mono font-black text-indigo-600 dark:text-indigo-400">{winner.finalMark.toFixed(1)}%</div>
+                                                            <div className="text-[9px] font-black text-rose-600 dark:text-rose-400">Rank {winner.rank}</div>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </>
+                            )}
+
                             {confirmModal.type === 'UNLOCK' && (
                                 <div className="p-3.5 bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900 rounded-xl text-xs text-amber-800 dark:text-amber-200 leading-relaxed font-medium">
                                     Unlocking this event will revert its status back to <strong>Draft</strong>, allowing judges and operators to edit marks freely.
@@ -1206,6 +1384,7 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
                                 onClick={() => {
                                     if (confirmModal.type === 'DECLARE') executeDeclare(confirmModal.item, confirmModal.scoring);
                                     else if (confirmModal.type === 'UPDATE') executePushUpdate(confirmModal.item, confirmModal.scoring);
+                                    else if (confirmModal.type === 'UNDECLARE') executeUndeclare(confirmModal.item);
                                     else executeUnlock(confirmModal.item);
                                 }}
                                 disabled={isSaving}
@@ -1214,10 +1393,12 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
                                         ? 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-500/25' 
                                         : confirmModal.type === 'UPDATE'
                                         ? 'bg-indigo-600 hover:bg-indigo-500 shadow-indigo-500/25'
+                                        : confirmModal.type === 'UNDECLARE'
+                                        ? 'bg-rose-600 hover:bg-rose-500 shadow-rose-500/25'
                                         : 'bg-amber-600 hover:bg-amber-500 shadow-amber-500/25'
                                 }`}
                             >
-                                {isSaving ? 'Processing...' : confirmModal.type === 'DECLARE' ? 'Confirm & Declare' : confirmModal.type === 'UPDATE' ? 'Confirm & Update' : 'Confirm & Unlock'}
+                                {isSaving ? 'Processing...' : confirmModal.type === 'DECLARE' ? 'Confirm & Declare' : confirmModal.type === 'UPDATE' ? 'Confirm & Update' : confirmModal.type === 'UNDECLARE' ? 'Confirm & Undeclare' : 'Confirm & Unlock'}
                             </button>
                         </div>
                     </div>

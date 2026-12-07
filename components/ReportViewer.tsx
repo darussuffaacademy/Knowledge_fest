@@ -304,7 +304,7 @@ const ReportViewer: React.FC<ReportViewerProps> = ({ isOpen, onClose, title, con
   return ReactDOM.createPortal(
       <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={onClose} aria-modal="true" role="dialog">
         <div className="relative flex flex-col w-full h-full max-w-5xl max-h-[95vh] bg-white dark:bg-zinc-900 rounded-[2rem] shadow-2xl overflow-hidden border border-white/10" onClick={e => e.stopPropagation()}>
-          <div className="flex-shrink-0 flex items-center justify-between p-6 border-b border-zinc-200 dark:border-zinc-800 gap-6 bg-zinc-50 dark:bg-zinc-900/50">
+          <div className="flex-shrink-0 flex items-center justify-between p-3 sm:p-6 border-b border-zinc-200 dark:border-zinc-800 gap-3 sm:gap-6 bg-zinc-50 dark:bg-zinc-900/50">
              {isSearchable ? (
                 <div className="flex-grow max-w-md relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
@@ -319,11 +319,11 @@ const ReportViewer: React.FC<ReportViewerProps> = ({ isOpen, onClose, title, con
             ) : <h2 className="text-xl font-black text-zinc-800 dark:text-zinc-100">{title}</h2>}
 
             <div className="flex items-center gap-3">
-              <button onClick={handlePrint} className="flex items-center gap-2 px-5 py-2.5 bg-amazio-primary text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg active:scale-95 transition-all"><Printer size={16} /> Print</button>
+              <button onClick={handlePrint} className="flex items-center gap-2 px-3 sm:px-5 py-2.5 bg-amazio-primary text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg active:scale-95 transition-all"><Printer size={16} /> <span className="hidden sm:inline">Print</span></button>
               <button onClick={onClose} className="p-2.5 rounded-xl text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors"><X size={24} /></button>
             </div>
           </div>
-          <div className="flex-grow overflow-y-auto p-10 bg-white text-zinc-900 custom-scrollbar" ref={reportContentRef} style={{ backgroundColor: 'white' }}>
+          <div className="flex-grow overflow-y-auto p-4 sm:p-10 bg-white text-zinc-900 custom-scrollbar" ref={reportContentRef} style={{ backgroundColor: 'white' }}>
             <div dangerouslySetInnerHTML={{ __html: content }} />
           </div>
         </div>

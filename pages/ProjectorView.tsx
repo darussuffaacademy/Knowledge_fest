@@ -1,17 +1,15 @@
-
 import { 
     ArrowLeft, Award, Crown, Maximize, Minimize, Trophy, Star, 
-    ShieldCheck, Activity, Users, ClipboardList, Calendar, Clock, 
-    ChevronRight, Play, Pause, Layers, Zap, 
-    MapPin, TrendingUp, Timer, Presentation, Info,
-    Hash, BarChart2, CheckCircle2, ChevronUp, ChevronLeft,
-    Monitor, Radio, User, Upload, Video, Tv, RefreshCw,
-    X, Volume2, VolumeX, Repeat, FileVideo, FileImage, Sparkles, Film
+    Activity, Users, ClipboardList, Calendar, Clock, 
+    ChevronRight, Play, Pause, Layers, 
+    MapPin, ChevronLeft,
+    User, Upload, Tv, RefreshCw,
+    X, Volume2, VolumeX, Repeat, FileVideo, FileImage
 } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { TABS } from '../constants';
+import { TABS, getMilestoneState, getMilestoneRange } from '../constants';
 import { useFirebase } from '../hooks/useFirebase';
-import { ItemType, ResultStatus, PerformanceType } from '../types';
+import { ItemType, ResultStatus } from '../types';
 
 interface ProjectorViewProps {
     onNavigate: (tab: string) => void;
@@ -24,9 +22,7 @@ const SPEEDS = [
     { label: 'Cinematic', value: 25000 }
 ];
 
-const REVEAL_DELAY = 1000; 
-const BASELINE_SURGE_DURATION = 1500; // Duration for the 0 -> Baseline climb
-const RACE_STEP_DURATION = 2000;      // Duration for each subsequent item in the relay
+const REVEAL_DELAY = 1000;
 
 type SlideType = string;
 
@@ -42,11 +38,10 @@ const CountUp: React.FC<{ start?: number; end: number; duration?: number; onFini
         const step = (timestamp: number) => {
             if (!startTime) startTime = timestamp;
             const progress = Math.min((timestamp - startTime) / duration, 1);
-            // Dynamic easing: more "race-like" surging feel
             const easeOutQuint = (t: number) => 1 - Math.pow(1 - t, 5);
             const current = Math.floor(start + (easeOutQuint(progress) * (end - start)));
             setCount(current);
-            
+
             if (progress < 1) {
                 animationFrame = window.requestAnimationFrame(step);
             } else if (!finishedRef.current) {
@@ -70,36 +65,36 @@ const ResultSlide: React.FC<{ result: any; revealStep: number }> = ({ result, re
 
     const PodiumCard = ({ rank, winner, isVisible, isChampion }: any) => {
         if (!isVisible || !winner) return <div className="hidden lg:block w-full h-1"></div>;
-        
+
         const config = {
-            1: { 
+            1: {
                 cardBg: 'bg-gradient-to-b from-[#422006] via-[#2D1B0A] to-black border-[#EAB308]',
                 badgeBg: 'bg-[#EAB308] text-black',
-                icon: <Crown className="w-[10vh] h-[10vh] text-[#EAB308] animate-bounce-slow" fill="currentColor"/>,
+                icon: <Crown className="w-[10vh] h-[10vh] text-[#EAB308] animate-bounce-slow" fill="currentColor" />,
                 label: 'CHAMPION',
                 glow: 'shadow-[0_0_80px_rgba(234,179,8,0.25)]',
                 textColor: 'text-[#FEF08A]',
-                numberColor: '#EAB308' 
+                numberColor: '#EAB308'
             },
-            2: { 
+            2: {
                 cardBg: 'bg-gradient-to-b from-[#1e293b] via-[#0f172a] to-black border-[#94a3b8]',
                 badgeBg: 'bg-[#94a3b8] text-black',
-                icon: <Star className="w-[8vh] h-[8vh] text-[#94a3b8]" fill="currentColor"/>,
+                icon: <Star className="w-[8vh] h-[8vh] text-[#94a3b8]" fill="currentColor" />,
                 label: 'RUNNER UP',
                 glow: 'shadow-[0_0_60px_rgba(148,163,184,0.15)]',
                 textColor: 'text-[#F1F5F9]',
                 numberColor: '#94a3b8'
             },
-            3: { 
+            3: {
                 cardBg: 'bg-gradient-to-b from-[#431407] via-[#250802] to-black border-[#D97706]',
                 badgeBg: 'bg-[#D97706] text-black',
-                icon: <Trophy className="w-[7vh] h-[7vh] text-[#D97706]" fill="currentColor"/>,
+                icon: <Trophy className="w-[7vh] h-[7vh] text-[#D97706]" fill="currentColor" />,
                 label: 'THIRD PLACE',
                 glow: 'shadow-[0_0_50px_rgba(217,119,6,0.15)]',
                 textColor: 'text-[#FFEDD5]',
                 numberColor: '#D97706'
             }
-        }[rank as 1|2|3]!;
+        }[rank as 1 | 2 | 3]!;
 
         return (
             <div className={`
@@ -111,7 +106,7 @@ const ResultSlide: React.FC<{ result: any; revealStep: number }> = ({ result, re
                 <div className={`absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 px-[3vh] py-[0.8vh] rounded-full font-black uppercase text-[1.2vh] tracking-[0.3em] shadow-xl ${config.badgeBg} animate-pulse`}>
                     {config.label}
                 </div>
-                
+
                 <div className="mb-[2vh] mt-[1vh]">{config.icon}</div>
 
                 <div className="text-center space-y-[0.5vh] mb-[2.5vh] w-full">
@@ -135,13 +130,20 @@ const ResultSlide: React.FC<{ result: any; revealStep: number }> = ({ result, re
             <div className="text-center mb-[5vh] relative z-20 w-full animate-float">
                 <div className="inline-flex items-center gap-[1.5vh] px-[3vh] py-[1vh] bg-white/5 rounded-full border border-white/10 mb-[2vh] animate-in fade-in slide-in-from-top-4 duration-700">
                     <span className="text-[1.8vh] lg:text-[2.5vh] font-black uppercase tracking-[0.5em] text-zinc-400">{result.categoryName}</span>
+                    {result.rangeLabel && (
+                        <span className="text-[1.2vh] lg:text-[1.5vh] font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/30 tracking-widest uppercase">
+                            {result.rangeLabel}
+                        </span>
+                    )}
                 </div>
                 <h1 className="text-[6vh] lg:text-[9vh] font-black font-serif uppercase tracking-tighter leading-[0.95] text-white mb-[1.5vh] whitespace-nowrap overflow-hidden text-ellipsis px-[4vh] animate-in fade-in zoom-in-95 duration-1000 delay-200">
                     {result.itemName}
                 </h1>
                 <div className="flex items-center justify-center gap-[3vh] animate-in fade-in duration-1000 delay-500">
                     <div className="h-[1px] flex-1 max-w-[25vw] bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
-                    <span className="text-[1.2vh] lg:text-[1.6vh] font-black uppercase tracking-[1em] text-emerald-500 ml-[1em]">VERDICT DECLARED</span>
+                    <span className="text-[1.2vh] lg:text-[1.6vh] font-black uppercase tracking-[0.6em] text-emerald-500 ml-[0.6em]">
+                        {result.declarationNumber ? `RESULT #${result.declarationNumber} • ` : ''}VERDICT DECLARED
+                    </span>
                     <div className="h-[1px] flex-1 max-w-[25vw] bg-gradient-to-l from-transparent via-white/20 to-transparent"></div>
                 </div>
             </div>
@@ -155,123 +157,52 @@ const ResultSlide: React.FC<{ result: any; revealStep: number }> = ({ result, re
     );
 };
 
-// --- LEADERBOARD RACE LOGIC ---
+// --- LEADERBOARD SLIDE ---
 
-interface TeamRaceState {
-    id: string;
-    name: string;
-    points: number;
-    prevPoints: number;
-    lastGain: number;
-    lastItem: string;
-}
-
-const LeaderboardSlide: React.FC<{ 
-    teams: any[]; 
-    active: boolean; 
-    timeline: any[]; 
-    items: any[]; 
-    calculateItemScores: any;
-    baselinePoints: Record<string, number>;
-    baselineCount: number;
-}> = ({ teams, active, timeline, items, calculateItemScores, baselinePoints, baselineCount }) => {
-    const [teamStates, setTeamStates] = useState<TeamRaceState[]>([]);
-    const [progressIndex, setProgressIndex] = useState(-1); // -1 = Surge Phase, 0+ = Relay Phase
-    const [isReplaying, setIsReplaying] = useState(false);
-
-    const timelineKey = useMemo(() => {
-        return JSON.stringify((timeline || []).map(t => t.itemId)) + JSON.stringify(baselinePoints);
-    }, [timeline, baselinePoints]);
+const LeaderboardSlide: React.FC<{
+    teams: { id: string; name: string; totalPoints: number }[];
+    active: boolean;
+    milestoneLabel?: string;
+}> = ({ teams, active, milestoneLabel }) => {
+    const [animateBars, setAnimateBars] = useState(false);
 
     useEffect(() => {
         if (active) {
-            setTeamStates((teams || []).map(t => ({
-                id: t.id,
-                name: t.name,
-                points: 0, 
-                prevPoints: 0,
-                lastGain: 0,
-                lastItem: ''
-            })));
-            setProgressIndex(-1);
-            setIsReplaying(true);
+            setAnimateBars(false);
+            const timer = setTimeout(() => {
+                setAnimateBars(true);
+            }, 250);
+            return () => clearTimeout(timer);
         } else {
-            setIsReplaying(false);
-            setProgressIndex(-1);
+            setAnimateBars(false);
         }
-    }, [active, teams, timelineKey]);
+    }, [active, teams]);
 
-    useEffect(() => {
-        if (!active || !isReplaying) return;
+    const sortedTeams = useMemo(() => {
+        return [...(teams || [])].sort((a, b) => b.totalPoints - a.totalPoints);
+    }, [teams]);
 
-        const getNextStepDelay = () => {
-            if (progressIndex === -1) return 100; 
-            if (progressIndex === 0) return BASELINE_SURGE_DURATION + 200; 
-            return RACE_STEP_DURATION;
-        };
-
-        const timer = setTimeout(() => {
-            if (progressIndex === -1) {
-                setTeamStates(prev => prev.map(t => {
-                    const basePoints = baselinePoints[t.id] || 0;
-                    return {
-                        ...t,
-                        prevPoints: 0,
-                        points: basePoints,
-                        lastGain: basePoints,
-                        lastItem: basePoints > 0 ? 'FESTIVAL PROGRESS' : ''
-                    };
-                }));
-                setProgressIndex(0);
-            } else if (progressIndex < timeline.length) {
-                const result = timeline[progressIndex];
-                const item = items.find(i => i.id === result.itemId);
-                if (item) {
-                    const wins = calculateItemScores(item, result.winners);
-                    setTeamStates(prev => prev.map(t => {
-                        const teamWins = wins.filter((w: any) => w.teamId === t.id);
-                        const gain = teamWins.reduce((sum: number, w: any) => sum + w.totalPoints, 0);
-                        return {
-                            ...t,
-                            prevPoints: t.points,
-                            points: t.points + gain,
-                            lastGain: gain,
-                            lastItem: gain > 0 ? item.name : ''
-                        };
-                    }));
-                }
-                setProgressIndex(prev => prev + 1);
-            }
-        }, getNextStepDelay());
-
-        return () => clearTimeout(timer);
-    }, [active, isReplaying, progressIndex, timeline, items, calculateItemScores, baselinePoints]);
-
-    const sortedStates = useMemo(() => {
-        return [...teamStates].sort((a, b) => b.points - a.points);
-    }, [teamStates]);
-
-    const maxPoints = Math.max(...teamStates.map(t => t.points), 1);
-    const visibleCount = Math.min(8, teams.length);
-    const ROW_HEIGHT_VH = 65 / visibleCount;
-    const itemsProcessedCount = baselineCount + (progressIndex >= 0 ? Math.min(progressIndex + 1, timeline.length) : 0);
+    const maxPoints = Math.max(...sortedTeams.map(t => t.totalPoints), 1);
+    const visibleCount = Math.min(8, sortedTeams.length);
+    const ROW_HEIGHT_VH = 62 / Math.max(visibleCount, 1);
 
     return (
         <div className="h-full w-full flex flex-col p-[5vh] lg:p-[8vh] relative overflow-hidden select-none">
-            <div className="absolute inset-0 z-0 opacity-[0.03] transition-all duration-1000" style={{ background: `radial-gradient(circle at 50% 50%, #3b82f6 0%, transparent 80%)` }}></div>
+            <div className="absolute inset-0 z-0 opacity-[0.04] transition-all duration-1000" style={{ background: `radial-gradient(circle at 50% 50%, #3b82f6 0%, transparent 80%)` }}></div>
 
-            <div className="flex flex-row justify-between items-end mb-[5vh] relative z-10 animate-in fade-in slide-in-from-top-4 duration-700">
+            <div className="flex flex-row justify-between items-end mb-[4vh] relative z-10 animate-in fade-in slide-in-from-top-4 duration-700">
                 <div>
                     <div className="flex items-center gap-[1.5vh] mb-[1.5vh]">
-                        <div className="w-[1.5vh] h-[1.5vh] rounded-full bg-sky-500 shadow-[0_0_25px_#0ea5e9] animate-pulse"></div>
-                        <h2 className="text-[1.5vh] lg:text-[2.2vh] font-black uppercase tracking-[0.6em] text-sky-500">LIVE POINT RACE</h2>
+                        <div className="w-[1.5vh] h-[1.5vh] rounded-full bg-amber-400 shadow-[0_0_25px_#f59e0b] animate-pulse"></div>
+                        <h2 className="text-[1.5vh] lg:text-[2.2vh] font-black uppercase tracking-[0.6em] text-amber-400">OFFICIAL TEAM STANDINGS</h2>
                     </div>
                     <div className="flex items-center gap-[4vh]">
-                        <h1 className="text-[6vh] lg:text-[11vh] font-black font-serif uppercase tracking-tighter leading-none text-white">LEADERBOARD</h1>
-                        {progressIndex >= 0 && (
-                            <div className="px-[3vh] py-[1vh] bg-emerald-500/10 rounded-[2.5vh] border border-emerald-500/20 animate-in fade-in zoom-in duration-700 shadow-[0_0_20px_rgba(16,185,129,0.1)]">
-                                <span className="text-[1.8vh] lg:text-[2.8vh] font-black text-emerald-400 tabular-nums uppercase tracking-widest whitespace-nowrap">
-                                    After {itemsProcessedCount} Result Points
+                        <h1 className="text-[6vh] lg:text-[10vh] font-black font-serif uppercase tracking-tighter leading-none text-white">LEADERBOARD</h1>
+                        {milestoneLabel && (
+                            <div className="px-[3vh] py-[1vh] bg-emerald-500/15 rounded-[2.5vh] border border-emerald-400/30 shadow-[0_0_30px_rgba(16,185,129,0.2)] animate-in fade-in zoom-in duration-700 flex items-center gap-2">
+                                <Trophy className="w-[2.2vh] h-[2.2vh] text-emerald-400" />
+                                <span className="text-[1.6vh] lg:text-[2.4vh] font-black text-emerald-300 tabular-nums uppercase tracking-widest whitespace-nowrap">
+                                    {milestoneLabel}
                                 </span>
                             </div>
                         )}
@@ -280,47 +211,85 @@ const LeaderboardSlide: React.FC<{
             </div>
 
             <div className="flex-1 relative w-full">
-                {teamStates.map((team) => {
-                    const rankIdx = sortedStates.findIndex(s => s.id === team.id);
-                    if (rankIdx >= visibleCount) return null;
-                    const isWinner = rankIdx === 0;
-                    const isRunner = rankIdx === 1;
-                    const medalColor = isWinner ? 'text-[#FFD700]' : isRunner ? 'text-[#C0C0C0]' : rankIdx === 2 ? 'text-[#CD7F32]' : 'text-zinc-700';
-                    const barColor = isWinner 
-                        ? 'bg-gradient-to-r from-[#FFD700] via-yellow-400 to-yellow-600 shadow-[0_0_40px_rgba(255,215,0,0.3)]' 
-                        : isRunner 
-                            ? 'bg-gradient-to-r from-[#C0C0C0] via-slate-300 to-slate-500 shadow-[0_0_30px_rgba(192,192,192,0.15)]'
-                            : rankIdx === 2 
-                                ? 'bg-gradient-to-r from-[#CD7F32] via-orange-500 to-orange-800'
-                                : 'bg-gradient-to-r from-sky-600 to-indigo-700';
-                    const percentage = (team.points / maxPoints) * 100;
+                {sortedTeams.slice(0, visibleCount).map((team, rankIdx) => {
+                    const isFirst = rankIdx === 0;
+                    const isSecond = rankIdx === 1;
+                    const isThird = rankIdx === 2;
+
+                    const rankColor = isFirst ? 'text-[#FFD700]' : isSecond ? 'text-slate-200' : isThird ? 'text-amber-500' : 'text-sky-400';
+                    const scoreColor = isFirst
+                        ? 'text-amber-300 drop-shadow-[0_0_30px_rgba(251,191,36,0.5)]'
+                        : isSecond
+                            ? 'text-slate-100 drop-shadow-[0_0_25px_rgba(241,245,249,0.35)]'
+                            : isThird
+                                ? 'text-amber-400 drop-shadow-[0_0_20px_rgba(245,158,11,0.3)]'
+                                : 'text-sky-300';
+                    const cardStyle = isFirst
+                        ? 'bg-gradient-to-r from-amber-950/40 via-zinc-950/80 to-zinc-950/90 border-amber-400/60 shadow-[0_0_40px_rgba(251,191,36,0.15)]'
+                        : isSecond
+                            ? 'bg-gradient-to-r from-slate-900/40 via-zinc-950/80 to-zinc-950/90 border-slate-400/40 shadow-[0_0_30px_rgba(203,213,225,0.1)]'
+                            : isThird
+                                ? 'bg-gradient-to-r from-amber-950/30 via-zinc-950/80 to-zinc-950/90 border-amber-600/40 shadow-[0_0_25px_rgba(217,119,6,0.1)]'
+                                : 'bg-zinc-950/70 border-white/10 hover:border-sky-500/30';
+                    const barColor = isFirst
+                        ? 'bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-200 shadow-[0_0_25px_rgba(245,158,11,0.6)]'
+                        : isSecond
+                            ? 'bg-gradient-to-r from-slate-400 via-slate-200 to-slate-100 shadow-[0_0_20px_rgba(226,232,240,0.4)]'
+                            : isThird
+                                ? 'bg-gradient-to-r from-amber-700 via-amber-600 to-orange-400 shadow-[0_0_15px_rgba(245,158,11,0.3)]'
+                                : 'bg-gradient-to-r from-sky-600 via-sky-500 to-indigo-500';
+
+                    const percentage = animateBars ? (team.totalPoints / maxPoints) * 100 : 0;
+
                     return (
-                        <div key={team.id} className="absolute left-0 w-full transition-all duration-[1200ms] ease-[cubic-bezier(0.34,1.56,0.64,1)] flex items-center group" style={{ top: `${rankIdx * (ROW_HEIGHT_VH + 2)}vh`, height: `${ROW_HEIGHT_VH}vh`, zIndex: team.lastGain > 0 ? 50 : 10 }}>
-                            <div className={`w-[8vh] lg:w-[15vh] shrink-0 flex items-center justify-center font-black text-[3vh] lg:text-[6vh] font-mono ${medalColor} transition-colors duration-1000`}>{(rankIdx + 1).toString().padStart(2, '0')}</div>
-                            <div className={`flex-grow h-full bg-zinc-950/60 border-2 transition-all duration-1000 rounded-[2.5vh] relative overflow-hidden flex items-center px-[3vh] lg:px-[6vh] ${team.lastGain > 0 ? 'border-emerald-500/40 shadow-[0_0_50px_rgba(16,185,129,0.1)]' : 'border-white/5'}`}>
-                                <div className="flex justify-between items-center relative z-10 w-full">
-                                    <div className="flex items-center gap-4 min-w-0 pr-6">
-                                        <span className={`text-[2vh] lg:text-[4vh] font-black uppercase tracking-tight truncate transition-colors duration-1000 ${isWinner ? 'text-white' : 'text-zinc-500'}`}>{team.name}</span>
+                        <div
+                            key={team.id}
+                            className="absolute left-0 w-full transition-all duration-[1200ms] ease-[cubic-bezier(0.34,1.56,0.64,1)] flex items-center group"
+                            style={{ top: `${rankIdx * (ROW_HEIGHT_VH + 2)}vh`, height: `${ROW_HEIGHT_VH}vh` }}
+                        >
+                            <div className={`w-[9vh] lg:w-[14vh] shrink-0 flex items-center justify-center font-black text-[3.5vh] lg:text-[6vh] font-mono ${rankColor} transition-colors duration-700`}>
+                                {(rankIdx + 1).toString().padStart(2, '0')}
+                            </div>
+                            <div className={`flex-grow h-full border-2 transition-all duration-700 rounded-[2.5vh] relative overflow-hidden flex items-center px-[3vh] lg:px-[6vh] ${cardStyle}`}>
+                                <div className="flex justify-between items-center relative z-10 w-full gap-4">
+                                    <div className="flex items-center gap-3 min-w-0 pr-4">
+                                        {isFirst && <Crown className="w-[3.5vh] h-[3.5vh] text-amber-400 shrink-0 animate-bounce-slow" fill="currentColor" />}
+                                        {isSecond && <Star className="w-[3vh] h-[3vh] text-slate-300 shrink-0" fill="currentColor" />}
+                                        {isThird && <Award className="w-[3vh] h-[3vh] text-amber-600 shrink-0" fill="currentColor" />}
+                                        <span className={`text-[2.2vh] lg:text-[3.8vh] font-black uppercase tracking-tight truncate ${isFirst ? 'text-white' : 'text-zinc-100'}`}>
+                                            {team.name}
+                                        </span>
                                     </div>
-                                    <div className={`text-[3.5vh] lg:text-[6.5vh] font-black tabular-nums tracking-tighter leading-none transition-all duration-1000 ${medalColor}`}><CountUp start={team.prevPoints} end={team.points} duration={progressIndex === 0 ? BASELINE_SURGE_DURATION : 1400} /></div>
+                                    <div className="flex items-baseline gap-[1vh] lg:gap-[1.5vh] shrink-0">
+                                        <span className={`text-[4vh] lg:text-[7vh] font-black font-mono tabular-nums tracking-tight leading-none ${scoreColor}`}>
+                                            <CountUp start={animateBars ? 0 : team.totalPoints} end={team.totalPoints} duration={1800} />
+                                        </span>
+                                        <span className="text-[1.8vh] lg:text-[2.6vh] font-black uppercase tracking-wider text-zinc-400">
+                                            PTS
+                                        </span>
+                                    </div>
                                 </div>
-                                <div className="absolute bottom-0 left-0 h-[1.2vh] bg-white/[0.02] w-full"></div>
-                                <div className={`absolute bottom-0 left-0 h-[1.2vh] transition-all duration-[1500ms] ease-out ${barColor}`} style={{ width: `${Math.max(percentage, 1)}%` }}></div>
-                                {team.lastGain > 0 && (
-                                    <div className="absolute right-[2vh] top-1/2 -translate-y-1/2 animate-in fade-in zoom-in slide-in-from-right-12 duration-700 bg-emerald-500 text-white px-[2.5vh] py-[1vh] rounded-[2vh] shadow-[0_15px_40px_rgba(16,185,129,0.4)] flex items-center gap-[2vh] border border-emerald-400">
-                                        <span className="text-[2.2vh] lg:text-[3.2vh] font-black leading-none">+{team.lastGain}</span>
-                                    </div>
-                                )}
+                                <div className="absolute bottom-0 left-0 h-[1.2vh] bg-white/[0.04] w-full"></div>
+                                <div
+                                    className={`absolute bottom-0 left-0 h-[1.2vh] transition-all duration-[1800ms] ease-out ${barColor}`}
+                                    style={{ width: `${Math.max(percentage, animateBars ? 2 : 0)}%` }}
+                                ></div>
                             </div>
                         </div>
                     );
                 })}
+                {sortedTeams.length === 0 && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center opacity-30 italic text-[2vh] font-black uppercase tracking-widest text-white">
+                        <Trophy size={80} strokeWidth={1} className="mb-6" />
+                        Awaiting team total points
+                    </div>
+                )}
             </div>
         </div>
     );
 };
 
-// --- NEW: CATEGORY TOPPERS SLIDE ---
+// --- CATEGORY TOPPERS SLIDE ---
 
 interface TopperState {
     id: string;
@@ -352,7 +321,7 @@ const CategoryToppersSlide: React.FC<{ toppers: any[]; active: boolean }> = ({ t
     }, [active, toppers]);
 
     const maxPoints = Math.max(...toppers.map(t => t.points), 1);
-    const visibleToppers = localToppers.slice(0, 8); // Top 8 by point value for layout
+    const visibleToppers = localToppers.slice(0, 8);
     const ROW_HEIGHT_VH = 65 / Math.max(visibleToppers.length, 1);
 
     return (
@@ -372,10 +341,10 @@ const CategoryToppersSlide: React.FC<{ toppers: any[]; active: boolean }> = ({ t
                 {visibleToppers.map((topper, idx) => {
                     const percentage = (topper.points / maxPoints) * 100;
                     return (
-                        <div 
+                        <div
                             key={topper.id}
                             className="absolute left-0 w-full transition-all duration-[1200ms] ease-out flex items-center group"
-                            style={{ 
+                            style={{
                                 top: `${idx * (ROW_HEIGHT_VH + 2)}vh`,
                                 height: `${ROW_HEIGHT_VH}vh`
                             }}
@@ -400,7 +369,7 @@ const CategoryToppersSlide: React.FC<{ toppers: any[]; active: boolean }> = ({ t
                                     </div>
                                 </div>
                                 <div className="absolute bottom-0 left-0 h-[1.2vh] bg-white/[0.02] w-full"></div>
-                                <div 
+                                <div
                                     className="absolute bottom-0 left-0 h-[1.2vh] transition-all duration-[2000ms] ease-out bg-gradient-to-r from-indigo-600 to-emerald-500"
                                     style={{ width: `${Math.max(percentage, 1)}%` }}
                                 />
@@ -428,7 +397,7 @@ const StatsSlide: React.FC<{ stats: any }> = ({ stats }) => (
             </div>
             <h1 className="text-[6vh] lg:text-[11vh] font-black font-serif uppercase tracking-tighter leading-none text-white">FESTIVAL DATA</h1>
         </div>
-        
+
         <div className="flex-1 grid grid-cols-2 md:grid-cols-3 gap-[2vh] lg:gap-[3.5vh]">
             {[
                 { icon: Users, label: 'TOTAL DELEGATES', value: stats.participants, color: 'text-emerald-500' },
@@ -438,15 +407,15 @@ const StatsSlide: React.FC<{ stats: any }> = ({ stats }) => (
                 { icon: Layers, label: 'DISCIPLINES', value: stats.items, color: 'text-sky-500' },
                 { icon: Calendar, label: 'TIMELINE SLOTS', value: stats.scheduled, color: 'text-purple-500' }
             ].map((stat, i) => (
-                <div 
-                    key={i} 
+                <div
+                    key={i}
                     className="bg-white/[0.03] backdrop-blur-xl border border-white/10 rounded-[3vh] p-[4vh] flex flex-col items-center justify-center group hover:border-white/30 transition-all duration-500 animate-in fade-in slide-in-from-bottom-12 fill-mode-backwards"
                     style={{ animationDelay: `${i * 120}ms` }}
                 >
                     <div className={`p-4 rounded-2xl bg-white/5 border border-white/5 mb-6 group-hover:scale-110 transition-transform duration-500 ${stat.color}`}>
                         <stat.icon size={32} />
                     </div>
-                    
+
                     <div className="text-center">
                         <div className="text-[5vh] lg:text-[8vh] font-black mb-[0.8vh] tabular-nums leading-none text-white tracking-tighter">
                             <CountUp end={stat.value} duration={3000} />
@@ -470,22 +439,22 @@ const UpcomingSlide: React.FC<{ events: any[] }> = ({ events }) => (
             </div>
             <h1 className="text-[6vh] lg:text-[11vh] font-black font-serif uppercase tracking-tighter leading-none text-white">UPCOMING EVENTS</h1>
         </div>
-        
+
         <div className="flex-1 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-[2vh] lg:gap-[3.5vh]">
             {events.slice(0, 6).map((ev, i) => (
-                <div 
-                    key={i} 
+                <div
+                    key={i}
                     className="bg-white/[0.03] backdrop-blur-xl border border-white/10 rounded-[3vh] p-[3vh] flex flex-col justify-between group hover:border-white/30 transition-all duration-500 animate-in fade-in slide-in-from-bottom-12 fill-mode-backwards"
                     style={{ animationDelay: `${i * 120}ms` }}
                 >
                     <div className="space-y-4">
                         <div className="flex justify-between items-start">
                             <span className="text-[1vh] lg:text-[1.3vh] font-black uppercase tracking-widest text-zinc-500 bg-white/5 px-3 py-1 rounded-full border border-white/5">{ev.categoryName}</span>
-                            <div className="p-2 bg-amber-600 rounded-xl text-white shadow-lg shadow-amber-600/20 group-hover:scale-110 transition-transform"><Clock size={16}/></div>
+                            <div className="p-2 bg-amber-600 rounded-xl text-white shadow-lg shadow-amber-600/20 group-hover:scale-110 transition-transform"><Clock size={16} /></div>
                         </div>
                         <h3 className="text-[2.2vh] lg:text-[3.2vh] font-black uppercase tracking-tight text-white line-clamp-2 leading-tight min-h-[2.4em]">{ev.itemName}</h3>
                     </div>
-                    
+
                     <div className="border-t border-white/10 pt-[2vh] mt-[2vh]">
                         <div className="flex justify-between items-end">
                             <div className="min-w-0 flex-1">
@@ -606,43 +575,35 @@ const ProjectorView: React.FC<ProjectorViewProps> = ({ onNavigate }) => {
         const teams = state.teams || [];
         const schedule = state.schedule || [];
         const participants = state.participants || [];
-        
+
         const declaredOnly = results.filter(r => {
             const item = items.find(i => i.id === r.itemId);
             return r.status === ResultStatus.DECLARED && !!item;
         });
 
-        const rotationLimit = state.settings?.projector?.resultsLimit || 3;
-        const raceLimit = state.settings?.projector?.pointsLimit || 10;
-        
-        const resultsSlidesData = declaredOnly.slice(-rotationLimit).reverse().map(r => {
+        const milestoneData = getMilestoneState(declaredOnly, items.length);
+        const milestoneResults = milestoneData.results;
+
+        const rangeData = getMilestoneRange(declaredOnly, items.length);
+        const resultsSlidesData = rangeData.results.map(r => {
             const item = items.find(i => i.id === r.itemId);
             const category = categories.find(c => c.id === item?.categoryId);
             if (!item || !category) return null;
+            const declarationNumber = declaredOnly.indexOf(r) + 1;
             return {
-                id: r.itemId, itemName: item.name, categoryName: category.name,
-                winners: calculateItemScores(item, r.winners || []).sort((a,b) => (a.position || 99) - (b.position || 99))
+                id: r.itemId,
+                itemName: item.name,
+                categoryName: category.name,
+                declarationNumber,
+                rangeLabel: rangeData.rangeLabel,
+                winners: calculateItemScores(item, r.winners || []).sort((a, b) => (a.position || 99) - (b.position || 99))
             };
         }).filter(Boolean);
 
-        const timeline = declaredOnly.slice(-raceLimit);
-        const baselineResults = declaredOnly.slice(0, Math.max(0, declaredOnly.length - raceLimit));
-        const baselineCount = baselineResults.length;
+        const totalPointsMap: Record<string, number> = {};
+        teams.forEach(t => { totalPointsMap[t.id] = 0; });
 
-        const baselinePoints: Record<string, number> = {};
-        teams.forEach(t => baselinePoints[t.id] = 0);
-        
-        baselineResults.forEach(r => {
-            const item = items.find(i => i.id === r.itemId);
-            if (item) {
-                calculateItemScores(item, r.winners || []).forEach(w => {
-                    if (w.teamId) baselinePoints[w.teamId] = (baselinePoints[w.teamId] || 0) + w.totalPoints;
-                });
-            }
-        });
-
-        const totalPointsMap: Record<string, number> = { ...baselinePoints };
-        timeline.forEach(r => {
+        milestoneResults.forEach(r => {
             const item = items.find(i => i.id === r.itemId);
             if (item) {
                 calculateItemScores(item, r.winners || []).forEach(w => {
@@ -650,6 +611,12 @@ const ProjectorView: React.FC<ProjectorViewProps> = ({ onNavigate }) => {
                 });
             }
         });
+
+        const leaderboardTeams = (teams || []).map(t => ({
+            id: t.id,
+            name: t.name,
+            totalPoints: totalPointsMap[t.id] || 0
+        })).sort((a, b) => b.totalPoints - a.totalPoints);
 
         // CALCULATE CATEGORY TOPPERS (Individual Single Points)
         const toppersMap: Record<string, any[]> = {};
@@ -664,13 +631,13 @@ const ProjectorView: React.FC<ProjectorViewProps> = ({ onNavigate }) => {
                         if (existing) {
                             existing.points += w.totalPoints;
                         } else if (toppersMap[item.categoryId]) {
-                            toppersMap[item.categoryId].push({ 
-                                participantId: w.participantId, 
-                                name: w.participantName, 
-                                teamName: w.teamName, 
+                            toppersMap[item.categoryId].push({
+                                participantId: w.participantId,
+                                name: w.participantName,
+                                teamName: w.teamName,
                                 chestNumber: w.chestNumber || '',
-                                points: w.totalPoints, 
-                                categoryName: categories.find(c => c.id === item.categoryId)?.name || '' 
+                                points: w.totalPoints,
+                                categoryName: categories.find(c => c.id === item.categoryId)?.name || ''
                             });
                         }
                     }
@@ -681,26 +648,28 @@ const ProjectorView: React.FC<ProjectorViewProps> = ({ onNavigate }) => {
         const categoryToppers = (categories || []).map(c => {
             const list = toppersMap[c.id];
             if (!list || list.length === 0) return null;
-            const topper = [...list].sort((a,b) => b.points - a.points)[0];
+            const topper = [...list].sort((a, b) => b.points - a.points)[0];
             return { ...topper, id: c.id };
         }).filter(Boolean).sort((a: any, b: any) => b.points - a.points);
 
-        return { 
+        return {
             results: resultsSlidesData,
-            timeline: timeline,
-            baselinePoints: baselinePoints,
-            baselineCount: baselineCount,
-            categoryToppers: categoryToppers,
+            leaderboardTeams,
+            categoryToppers,
+            milestoneData,
             teams: (teams || []).map(t => ({ id: t.id, name: t.name })),
             stats: {
-                participants: (participants || []).length, items: (items || []).length,
-                declared: (declaredOnly || []).length, categories: (categories || []).length,
-                totalPoints: Object.values(totalPointsMap).reduce((a, b) => a + b, 0),
+                participants: (participants || []).length,
+                items: (items || []).length,
+                declared: (declaredOnly || []).length,
+                categories: (categories || []).length,
+                totalPoints: milestoneData.isReached ? Object.values(totalPointsMap).reduce((a, b) => a + b, 0) : 0,
                 scheduled: (schedule || []).length
             },
-            upcoming: (schedule || []).map(ev => ({ 
-                ...ev, itemName: (items || []).find(i => i.id === ev.itemId)?.name, 
-                categoryName: (categories || []).find(c => c.id === ev.categoryId)?.name 
+            upcoming: (schedule || []).map(ev => ({
+                ...ev,
+                itemName: (items || []).find(i => i.id === ev.itemId)?.name,
+                categoryName: (categories || []).find(c => c.id === ev.categoryId)?.name
             }))
         };
     }, [state, calculateItemScores]);
@@ -708,12 +677,11 @@ const ProjectorView: React.FC<ProjectorViewProps> = ({ onNavigate }) => {
     const SLIDE_ORDER: SlideType[] = useMemo(() => {
         const config = state?.settings?.projector;
         const slides: SlideType[] = [];
-        if (config?.showResults !== false && data?.results) {
+        if (config?.showResults !== false && data?.results && data.results.length > 0) {
             data.results.forEach((_, i) => slides.push(`RESULT_${i}`));
         }
-        if (config?.showLeaderboard !== false) slides.push('LEADERBOARD');
-        
-        // Always show toppers slide if there is data
+        if (config?.showLeaderboard !== false && data?.milestoneData?.isReached) slides.push('LEADERBOARD');
+
         if (data?.categoryToppers && data.categoryToppers.length > 0) {
             slides.push('TOPPERS');
         }
@@ -721,19 +689,18 @@ const ProjectorView: React.FC<ProjectorViewProps> = ({ onNavigate }) => {
         if (config?.showStats !== false) slides.push('STATS');
         if (config?.showUpcoming !== false) slides.push('UPCOMING');
         return slides.length > 0 ? slides : ['STATS'];
-    }, [state?.settings.projector, data?.results, data?.categoryToppers]);
+    }, [state?.settings.projector, data?.results, data?.categoryToppers, data?.milestoneData?.isReached]);
 
     const currentSlideDuration = useMemo(() => {
         const slideKey = SLIDE_ORDER[currentSlideIndex];
         if (slideKey === 'LEADERBOARD') {
-            const timelineLength = data?.timeline?.length || 0;
-            return BASELINE_SURGE_DURATION + (timelineLength * RACE_STEP_DURATION) + 10000;
+            return 16000;
         }
         if (slideKey === 'TOPPERS') {
-            return 15000; // Static long duration for toppers race
+            return 15000;
         }
         return slideTempo.value;
-    }, [currentSlideIndex, SLIDE_ORDER, data?.timeline?.length, slideTempo.value]);
+    }, [currentSlideIndex, SLIDE_ORDER, slideTempo.value]);
 
     useEffect(() => {
         const tick = () => {
@@ -741,10 +708,10 @@ const ProjectorView: React.FC<ProjectorViewProps> = ({ onNavigate }) => {
             const now = Date.now();
             const delta = now - lastTickRef.current;
             lastTickRef.current = now;
-            
+
             const speed = currentSlideDuration;
             progressRef.current += (delta / speed) * 100;
-            
+
             if (progressRef.current >= 100) {
                 progressRef.current = 0;
                 setCurrentSlideIndex(prev => (prev + 1) % SLIDE_ORDER.length);
@@ -767,7 +734,7 @@ const ProjectorView: React.FC<ProjectorViewProps> = ({ onNavigate }) => {
     }, [currentSlideIndex, SLIDE_ORDER]);
 
     const toggleFullscreen = () => {
-        if (!document.fullscreenElement) { containerRef.current?.requestFullscreen(); setIsFullscreen(true); } 
+        if (!document.fullscreenElement) { containerRef.current?.requestFullscreen(); setIsFullscreen(true); }
         else { document.exitFullscreen(); setIsFullscreen(false); }
     };
 
@@ -775,16 +742,14 @@ const ProjectorView: React.FC<ProjectorViewProps> = ({ onNavigate }) => {
 
     return (
         <div ref={containerRef} className="h-screen w-screen overflow-hidden relative font-sans select-none bg-black text-white flex flex-col p-0 m-0">
-            {/* Hidden File Input for Single Media Upload */}
-            <input 
-                ref={fileInputRef} 
-                type="file" 
-                accept="image/*,video/*" 
-                className="hidden" 
-                onChange={handleFileUpload} 
+            <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*,video/*"
+                className="hidden"
+                onChange={handleFileUpload}
             />
 
-            {/* Top Right Media Upload / Project Media Control (Visible during slideshow) */}
             {!isProjectingMedia && (
                 <div className="fixed top-5 right-5 z-[70] flex items-center gap-3 pointer-events-auto">
                     {!media ? (
@@ -837,12 +802,9 @@ const ProjectorView: React.FC<ProjectorViewProps> = ({ onNavigate }) => {
                 </div>
             )}
 
-            {/* FULLSCREEN MEDIA PROJECTION SCREEN */}
             {isProjectingMedia && media && (
                 <div className="fixed inset-0 z-[80] bg-black flex flex-col animate-in fade-in duration-300 select-none">
-                    {/* Top Navigation Bar */}
                     <div className="relative z-20 w-full p-4 sm:p-6 flex items-center justify-between bg-gradient-to-b from-black/90 via-black/50 to-transparent">
-                        {/* Back button to live point race screen */}
                         <button
                             onClick={() => setIsProjectingMedia(false)}
                             className="flex items-center gap-2.5 px-4 sm:px-6 py-3 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white font-black text-xs uppercase tracking-widest rounded-2xl shadow-[0_10px_35px_rgba(99,102,241,0.5)] transition-all duration-300 hover:scale-105 active:scale-95 border border-indigo-400/40 group"
@@ -852,7 +814,6 @@ const ProjectorView: React.FC<ProjectorViewProps> = ({ onNavigate }) => {
                             <span>Back to Live Points Race</span>
                         </button>
 
-                        {/* Status badge */}
                         <div className="hidden md:flex items-center gap-2.5 px-4 py-2 bg-white/10 backdrop-blur-xl border border-white/10 rounded-2xl text-xs font-bold text-zinc-300">
                             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
                             <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400">Media Projection</span>
@@ -860,7 +821,6 @@ const ProjectorView: React.FC<ProjectorViewProps> = ({ onNavigate }) => {
                             <span className="max-w-[240px] truncate text-zinc-200 font-medium">{media.name}</span>
                         </div>
 
-                        {/* Right Quick Controls */}
                         <div className="flex items-center gap-2">
                             {media.type === 'video' && (
                                 <>
@@ -896,9 +856,7 @@ const ProjectorView: React.FC<ProjectorViewProps> = ({ onNavigate }) => {
                                     </button>
 
                                     <button
-                                        onClick={() => {
-                                            setIsMediaVideoLooping(!isMediaVideoLooping);
-                                        }}
+                                        onClick={() => setIsMediaVideoLooping(!isMediaVideoLooping)}
                                         className={`p-3 rounded-xl transition-all ${isMediaVideoLooping ? 'bg-indigo-600 text-white' : 'bg-white/10 hover:bg-white/20 text-zinc-400'}`}
                                         title={isMediaVideoLooping ? "Loop Enabled" : "Loop Disabled"}
                                     >
@@ -926,13 +884,12 @@ const ProjectorView: React.FC<ProjectorViewProps> = ({ onNavigate }) => {
                         </div>
                     </div>
 
-                    {/* Media Display Container */}
                     <div className="flex-grow w-full h-full relative overflow-hidden flex items-center justify-center p-4 sm:p-8">
                         {media.type === 'image' ? (
                             <div className="relative w-full h-full flex items-center justify-center">
-                                <div 
-                                    className="absolute inset-0 bg-contain bg-center blur-3xl opacity-25 scale-125 pointer-events-none" 
-                                    style={{ backgroundImage: `url(${media.url})` }} 
+                                <div
+                                    className="absolute inset-0 bg-contain bg-center blur-3xl opacity-25 scale-125 pointer-events-none"
+                                    style={{ backgroundImage: `url(${media.url})` }}
                                 />
                                 <img
                                     src={media.url}
@@ -975,14 +932,10 @@ const ProjectorView: React.FC<ProjectorViewProps> = ({ onNavigate }) => {
                         <div key={renderKey} className={`absolute inset-0 transition-all duration-[1200ms] ease-in-out flex items-center justify-center ${isActive ? 'opacity-100 scale-100' : 'opacity-0 scale-90 pointer-events-none'}`}>
                             {key.startsWith('RESULT_') && <ResultSlide result={data.results[parseInt(key.split('_')[1])]} revealStep={revealStep} />}
                             {key === 'LEADERBOARD' && (
-                                <LeaderboardSlide 
-                                    teams={data.teams} 
-                                    active={isActive} 
-                                    timeline={data.timeline} 
-                                    items={state.items} 
-                                    calculateItemScores={calculateItemScores} 
-                                    baselinePoints={data.baselinePoints} 
-                                    baselineCount={data.baselineCount}
+                                <LeaderboardSlide
+                                    teams={data.leaderboardTeams}
+                                    active={isActive}
+                                    milestoneLabel={data.milestoneData?.label}
                                 />
                             )}
                             {key === 'TOPPERS' && (
@@ -1000,9 +953,9 @@ const ProjectorView: React.FC<ProjectorViewProps> = ({ onNavigate }) => {
                     <div className="bg-black/95 backdrop-blur-3xl border-2 border-white/10 p-5 rounded-[3vh] shadow-[0_40px_100px_rgba(0,0,0,0.8)] flex flex-col gap-5 overflow-hidden">
                         <div className="flex items-center justify-between px-4">
                             <div className="flex items-center gap-3">
-                                 <button onClick={() => { progressRef.current = 0; setCurrentSlideIndex(p => (p - 1 + SLIDE_ORDER.length) % SLIDE_ORDER.length); }} className="p-3 text-zinc-500 hover:text-white transition-all active:scale-90"><ChevronLeft size={32} /></button>
-                                 <button onClick={() => setIsPaused(!isPaused)} className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-2xl transition-all active:scale-95 ${isPaused ? 'bg-emerald-600 text-white' : 'bg-white text-black'}`}>{isPaused ? <Play size={24} fill="currentColor" /> : <Pause size={24} fill="currentColor" />}</button>
-                                 <button onClick={() => { progressRef.current = 0; setCurrentSlideIndex(p => (p + 1) % SLIDE_ORDER.length); }} className="p-3 text-zinc-500 hover:text-white transition-all active:scale-90"><ChevronRight size={32} /></button>
+                                <button onClick={() => { progressRef.current = 0; setCurrentSlideIndex(p => (p - 1 + SLIDE_ORDER.length) % SLIDE_ORDER.length); }} className="p-3 text-zinc-500 hover:text-white transition-all active:scale-90"><ChevronLeft size={32} /></button>
+                                <button onClick={() => setIsPaused(!isPaused)} className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-2xl transition-all active:scale-95 ${isPaused ? 'bg-emerald-600 text-white' : 'bg-white text-black'}`}>{isPaused ? <Play size={24} fill="currentColor" /> : <Pause size={24} fill="currentColor" />}</button>
+                                <button onClick={() => { progressRef.current = 0; setCurrentSlideIndex(p => (p + 1) % SLIDE_ORDER.length); }} className="p-3 text-zinc-500 hover:text-white transition-all active:scale-90"><ChevronRight size={32} /></button>
                             </div>
                             <div className="flex items-center gap-2">
                                 {SPEEDS.map(s => (
@@ -1010,7 +963,7 @@ const ProjectorView: React.FC<ProjectorViewProps> = ({ onNavigate }) => {
                                 ))}
                             </div>
                             <div className="flex items-center gap-3">
-                                <button onClick={toggleFullscreen} className="p-3 text-zinc-500 hover:text-white transition-all">{isFullscreen ? <Minimize size={28}/> : <Maximize size={28}/>}</button>
+                                <button onClick={toggleFullscreen} className="p-3 text-zinc-500 hover:text-white transition-all">{isFullscreen ? <Minimize size={28} /> : <Maximize size={28} />}</button>
                                 <button onClick={() => onNavigate(TABS.DASHBOARD)} className="p-3 bg-rose-600/20 text-rose-500 hover:bg-rose-600 hover:text-white rounded-full transition-all border border-rose-500/20"><ArrowLeft size={28} strokeWidth={3} /></button>
                             </div>
                         </div>

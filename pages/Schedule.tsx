@@ -1,14 +1,13 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import Card from '../components/Card';
 import { useFirebase } from '../hooks/useFirebase';
 import { ScheduledEvent, PerformanceType } from '../types';
-import { 
-    Calendar as CalendarIcon, Clock, MapPin, Sparkles, X, Plus, 
-    ChevronDown, AlertCircle, Trash2, Edit2, Search, ChevronUp, 
+import {
+    Calendar as CalendarIcon, Clock, MapPin, Sparkles, X, Plus,
+    ChevronDown, AlertTriangle, Trash2, Edit2,
     Check, RefreshCw, Layers, Settings2, CheckCircle2, ClipboardList,
-    AlertTriangle, ArrowRightLeft, Layout, RotateCcw, ShieldAlert,
-    SlidersHorizontal, Zap, CheckSquare, Filter, Target, LayoutGrid,
-    FolderTree, Split, Mic, FileText, Building2, Eye, Timer
+    ArrowRightLeft, Layout, RotateCcw, ShieldAlert,
+    SlidersHorizontal, Zap, CheckSquare, Filter, LayoutGrid,
+    FolderTree, Split, Mic, FileText, Building2, Timer
 } from 'lucide-react';
 
 // --- Time Helpers ---
@@ -87,22 +86,22 @@ const classifyCategory = (categoryName: string = '', categoryId: string = ''): '
     return 'OTHER';
 };
 
-const SectionTitle = ({ title, icon: Icon, accentColor = "indigo" }: { title: string, icon?: any, accentColor?: 'indigo' | 'emerald' | 'amber' | 'rose' | 'purple' }) => {
+const SectionTitle = ({ title, icon: Icon, accentColor = 'indigo' }: { title: string; icon?: any; accentColor?: 'indigo' | 'emerald' | 'amber' | 'rose' | 'purple' }) => {
     const barColors = {
-        indigo: 'bg-indigo-500 shadow-[0_0_12px_rgba(99,102,241,0.4)]',
-        emerald: 'bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.4)]',
-        amber: 'bg-amber-500 shadow-[0_0_12px_rgba(245,158,11,0.4)]',
-        rose: 'bg-rose-500 shadow-[0_0_12px_rgba(244,63,94,0.4)]',
-        purple: 'bg-purple-500 shadow-[0_0_12px_rgba(168,85,247,0.4)]',
+        indigo: 'bg-[#385596]',
+        emerald: 'bg-emerald-500',
+        amber: 'bg-amber-500',
+        rose: 'bg-rose-500',
+        purple: 'bg-purple-500',
     };
 
     return (
-        <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
-            <div className={`h-4 sm:h-5 w-1.5 rounded-full ${barColors[accentColor]}`}></div>
-            <h3 className="text-base sm:text-xl font-black font-serif text-amazio-primary dark:text-white uppercase tracking-tighter">
+        <div className="flex items-center gap-2.5">
+            <div className={`h-5 w-1.5 rounded-full shrink-0 ${barColors[accentColor]}`}></div>
+            <h3 className="text-lg sm:text-xl font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight">
                 {title}
             </h3>
-            {Icon && <Icon className="text-zinc-400 ml-1" size={16} />}
+            {Icon && <Icon className="text-stone-400 dark:text-zinc-500 ml-0.5 shrink-0" size={17} />}
         </div>
     );
 };
@@ -118,42 +117,42 @@ interface ChipInputProps {
     colorScheme: 'indigo' | 'emerald' | 'amber';
 }
 
-const ChipInput: React.FC<ChipInputProps> = ({ label, description, values, onChange, suggestions = [], placeholder, icon: Icon, colorScheme }) => {
+const ChipInput: React.FC<ChipInputProps> = ({ label, description, values, onChange, placeholder, icon: Icon, colorScheme }) => {
     const [inputValue, setInputValue] = useState('');
-    const [showSuggestions, setShowSuggestions] = useState(false);
+    const [showDropdown, setShowDropdown] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
 
-    const schemes = {
-        indigo: { 
+    const schemeStyles = {
+        indigo: {
             chip: 'bg-indigo-50 text-indigo-700 border-indigo-100 dark:bg-indigo-900/30 dark:text-indigo-400 dark:border-indigo-800',
-            add: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-900/20'
+            add: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-900/20',
         },
-        emerald: { 
+        emerald: {
             chip: 'bg-emerald-50 text-emerald-700 border-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800',
-            add: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20'
+            add: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20',
         },
-        amber: { 
+        amber: {
             chip: 'bg-amber-50 text-amber-700 border-amber-100 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800',
-            add: 'bg-amber-50 text-amber-600 dark:bg-amber-900/20'
+            add: 'bg-amber-50 text-amber-600 dark:bg-amber-900/20',
         }
     };
 
     useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (containerRef.current && !containerRef.current.contains(event.target as Node)) setShowSuggestions(false);
+        const handleClickOutside = (e: MouseEvent) => {
+            if (containerRef.current && !containerRef.current.contains(e.target as Node)) setShowDropdown(false);
         };
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
     const handleAdd = (val: string) => {
-        const trimmed = val.trim();
-        if (trimmed && !values.includes(trimmed)) {
-            onChange([...values, trimmed]);
+        const clean = val.trim();
+        if (clean && !values.includes(clean)) {
+            onChange([...values, clean]);
             setInputValue('');
             inputRef.current?.focus();
-            setShowSuggestions(false);
+            setShowDropdown(false);
         }
     };
 
@@ -170,35 +169,34 @@ const ChipInput: React.FC<ChipInputProps> = ({ label, description, values, onCha
                     </button>
                 )}
             </div>
-            <div 
+            <div
                 className="relative flex flex-wrap items-center gap-1.5 p-2.5 sm:p-3 min-h-[44px] sm:min-h-[52px] rounded-xl sm:rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black/20 transition-all"
                 onClick={() => inputRef.current?.focus()}
             >
                 {values.map((val, idx) => (
-                    <span key={idx} className={`inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-full text-[10px] sm:text-xs font-bold border shadow-sm animate-in zoom-in-95 duration-200 ${schemes[colorScheme].chip}`}>
+                    <span key={idx} className={`inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-full text-[10px] sm:text-xs font-bold border shadow-sm animate-in zoom-in-95 duration-200 ${schemeStyles[colorScheme].chip}`}>
                         {val}
                         <button onClick={(e) => { e.stopPropagation(); onChange(values.filter((_, i) => i !== idx)); }} className="p-0.5 rounded-full hover:bg-black/5 transition-colors">
                             <X size={10} />
                         </button>
                     </span>
                 ))}
-                
                 <div className="flex-grow relative min-w-[80px]">
                     <input
                         ref={inputRef}
                         type="text"
                         value={inputValue}
-                        onChange={(e) => { setInputValue(e.target.value); setShowSuggestions(true); }}
-                        onKeyDown={e => e.key === 'Enter' && handleAdd(inputValue)}
-                        onFocus={() => setShowSuggestions(true)}
+                        onChange={(e) => { setInputValue(e.target.value); setShowDropdown(true); }}
+                        onKeyDown={(e) => e.key === 'Enter' && handleAdd(inputValue)}
+                        onFocus={() => setShowDropdown(true)}
                         placeholder={values.length === 0 ? placeholder : '...'}
                         className="w-full bg-transparent outline-none text-[11px] sm:text-sm font-bold text-zinc-800 dark:text-zinc-100 placeholder:text-zinc-400"
                     />
                 </div>
-                {showSuggestions && inputValue.trim() && !values.includes(inputValue.trim()) && (
+                {showDropdown && inputValue.trim() && !values.includes(inputValue.trim()) && (
                     <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-2xl z-20 p-1">
-                        <button onClick={() => handleAdd(inputValue)} className={`w-full text-left px-3 py-2 text-[10px] font-black uppercase tracking-widest rounded-lg flex items-center gap-2 ${schemes[colorScheme].add}`}>
-                            <Plus size={12} strokeWidth={3} /> Add "{inputValue}"
+                        <button onClick={() => handleAdd(inputValue)} className={`w-full text-left px-3 py-2 text-[10px] font-black uppercase tracking-widest rounded-lg flex items-center gap-2 ${schemeStyles[colorScheme].add}`}>
+                            <Plus size={12} strokeWidth={3} /> Add &quot;{inputValue}&quot;
                         </button>
                     </div>
                 )}
@@ -208,278 +206,247 @@ const ChipInput: React.FC<ChipInputProps> = ({ label, description, values, onCha
     );
 };
 
-const SchedulePage: React.FC = () => {
-    const { 
-        state, 
-        setSchedule, 
-        addScheduleEvent, 
-        deleteScheduleEvent, 
-        clearSchedule, 
-        globalFilters, 
-        updateSettings, 
-        globalSearchTerm 
-    } = useFirebase();
+// --- Main Component ---
 
-    const [isLoading, setIsLoading] = useState(false);
-    const [statusMessage, setStatusMessage] = useState('');
-    const [error, setError] = useState('');
-    const [successMessage, setSuccessMessage] = useState('');
-    
-    // Deletion states
+const SchedulePage: React.FC = () => {
+    const { state, setSchedule, addScheduleEvent, deleteScheduleEvent, clearSchedule, globalFilters, updateSettings, globalSearchTerm } = useFirebase();
+    const [isGenerating, setIsGenerating] = useState(false);
+    const [genStatus, setGenStatus] = useState('');
+    const [scheduleError, setScheduleError] = useState('');
+    const [successBanner, setSuccessBanner] = useState('');
     const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
     const [showClearAllModal, setShowClearAllModal] = useState(false);
-    const [lastDeletedEvent, setLastDeletedEvent] = useState<ScheduledEvent | null>(null);
+    const [lastDeleted, setLastDeleted] = useState<ScheduledEvent | null>(null);
 
-    // AI Scheduler settings
-    const [schedulerMode, setSchedulerMode] = useState<'REPLACE' | 'APPEND'>('REPLACE');
-    const [schedulerStartTime, setSchedulerStartTime] = useState<string>('');
+    const [genMode, setGenMode] = useState<'REPLACE' | 'APPEND'>('REPLACE');
+    const [startTimeOverride] = useState('');
 
-    // Categorization & View Modes for Scheduled Events
-    const [scheduleGrouping, setScheduleGrouping] = useState<'CATEGORY' | 'STAGE_TYPE' | 'STAGE_VENUE' | 'FLAT'>('CATEGORY');
-    const [scheduledTypeFilter, setScheduledTypeFilter] = useState<'ALL' | PerformanceType>('ALL');
-    const [scheduledCategoryFilter, setScheduledCategoryFilter] = useState<string>('ALL');
+    // Categorization & View Controls
+    const [groupingMode, setGroupingMode] = useState<'CATEGORY' | 'STAGE_TYPE' | 'STAGE_VENUE' | 'FLAT'>('CATEGORY');
+    const [stageTypeTab, setStageTypeTab] = useState<'ALL' | PerformanceType>('ALL');
+    const [selectedZoneTab, setSelectedZoneTab] = useState<string>('ALL');
 
-    // Shared Manual Entry & AI Scheduler Target Filters
-    const [manualEntry, setManualEntry] = useState({ 
-        categoryId: '', 
-        performanceType: 'ALL' as 'ALL' | PerformanceType, 
-        itemId: '', 
-        date: '', 
-        time: '', 
-        stage: '' 
+    const [newEvent, setNewEvent] = useState<{
+        categoryId: string;
+        performanceType: 'ALL' | PerformanceType;
+        itemId: string;
+        date: string;
+        time: string;
+        stage: string;
+    }>({
+        categoryId: '',
+        performanceType: 'ALL',
+        itemId: '',
+        date: '',
+        time: '',
+        stage: ''
     });
-    const [hideScheduled, setHideScheduled] = useState(false);
+
+    const [hideAlreadyScheduled, setHideAlreadyScheduled] = useState(false);
+
     const [editingId, setEditingId] = useState<string | null>(null);
-    const [editFormData, setEditFormData] = useState<ScheduledEvent | null>(null);
+    const [editValues, setEditValues] = useState<ScheduledEvent | null>(null);
 
     const isTimePrimary = state?.settings.scheduleDisplayPriority === 'TIME_FIRST';
 
-    // Auto-dismiss banners
     useEffect(() => {
-        if (!successMessage) return;
-        const timer = setTimeout(() => setSuccessMessage(''), 5000);
+        if (!successBanner) return;
+        const timer = setTimeout(() => setSuccessBanner(''), 5000);
         return () => clearTimeout(timer);
-    }, [successMessage]);
+    }, [successBanner]);
 
     useEffect(() => {
-        if (!error) return;
-        const timer = setTimeout(() => setError(''), 6000);
+        if (!scheduleError) return;
+        const timer = setTimeout(() => setScheduleError(''), 6000);
         return () => clearTimeout(timer);
-    }, [error]);
+    }, [scheduleError]);
 
-    // Items filtered for Manual Dropdown
-    const manualFilteredItems = useMemo(() => {
+    const availableItems = useMemo(() => {
         if (!state) return [];
         const scheduledItemIds = new Set((state.schedule || []).map(s => s.itemId));
-        let items = (state.items || []).filter(i => {
-            if (manualEntry.categoryId && i.categoryId !== manualEntry.categoryId) return false;
-            if (manualEntry.performanceType !== 'ALL' && i.performanceType !== manualEntry.performanceType) return false;
-            if (hideScheduled && scheduledItemIds.has(i.id)) return false;
+        const list = (state.items || []).filter(item => {
+            if (newEvent.categoryId && item.categoryId !== newEvent.categoryId) return false;
+            if (newEvent.performanceType !== 'ALL' && item.performanceType !== newEvent.performanceType) return false;
+            if (hideAlreadyScheduled && scheduledItemIds.has(item.id)) return false;
             return true;
         });
-        items.sort((a, b) => a.name.localeCompare(b.name));
-        return items;
-    }, [state, manualEntry.categoryId, manualEntry.performanceType, hideScheduled]);
+        list.sort((a, b) => a.name.localeCompare(b.name));
+        return list;
+    }, [state, newEvent.categoryId, newEvent.performanceType, hideAlreadyScheduled]);
 
-    // Items specifically targeted by AI Scheduler based on current Category & Performance Type
-    const aiTargetItems = useMemo(() => {
+    const scopedItemsToGenerate = useMemo(() => {
         if (!state) return [];
-        const scheduledItemIds = new Set((state.schedule || []).map(s => s.itemId));
-        let items = (state.items || []).filter(i => {
-            if (manualEntry.categoryId && i.categoryId !== manualEntry.categoryId) return false;
-            if (manualEntry.performanceType !== 'ALL' && i.performanceType !== manualEntry.performanceType) return false;
-            if (schedulerMode === 'APPEND' && scheduledItemIds.has(i.id)) return false;
+        const scheduledIds = new Set((state.schedule || []).map(s => s.itemId));
+        return (state.items || []).filter(item => {
+            if (newEvent.categoryId && item.categoryId !== newEvent.categoryId) return false;
+            if (newEvent.performanceType !== 'ALL' && item.performanceType !== newEvent.performanceType) return false;
+            if (genMode === 'APPEND' && scheduledIds.has(item.id)) return false;
             return true;
         });
-        return items;
-    }, [state, manualEntry.categoryId, manualEntry.performanceType, schedulerMode]);
+    }, [state, newEvent.categoryId, newEvent.performanceType, genMode]);
 
-    const activeCategoryName = useMemo(() => {
-        if (!manualEntry.categoryId) return 'All Categories / Zones';
-        const cat = (state?.categories || []).find(c => c.id === manualEntry.categoryId);
+    const scopeCategoryName = useMemo(() => {
+        if (!newEvent.categoryId) return 'All Categories / Zones';
+        const cat = (state?.categories || []).find(c => c.id === newEvent.categoryId);
         return cat?.name || 'Selected Category';
-    }, [state, manualEntry.categoryId]);
+    }, [state, newEvent.categoryId]);
 
-    const activePerformanceTypeName = useMemo(() => {
-        if (manualEntry.performanceType === 'ALL') return 'All Types';
-        return manualEntry.performanceType === PerformanceType.ON_STAGE ? 'On Stage' : 'Off Stage';
-    }, [manualEntry.performanceType]);
+    const scopeTypeName = useMemo(() => {
+        if (newEvent.performanceType === 'ALL') return 'All Types';
+        return newEvent.performanceType === PerformanceType.ON_STAGE ? 'On Stage' : 'Off Stage';
+    }, [newEvent.performanceType]);
 
-    // Base Filtered & Sorted Schedule
-    const processedSchedule = useMemo(() => {
+    // Filtered & Chronologically Sorted Schedule
+    const filteredSchedule = useMemo(() => {
         if (!state) return [];
-        let data = [...(state.schedule || [])];
+        let list = [...(state.schedule || [])];
 
-        // Global context filters
-        if (globalFilters.stage.length > 0) data = data.filter(s => globalFilters.stage.includes(s.stage));
-        if (globalFilters.date.length > 0) data = data.filter(s => globalFilters.date.includes(s.date));
-        if (globalFilters.categoryId.length > 0) data = data.filter(s => globalFilters.categoryId.includes(s.categoryId));
-        
-        // Local in-page categorization filters
-        if (scheduledCategoryFilter !== 'ALL') {
-            data = data.filter(s => s.categoryId === scheduledCategoryFilter);
+        if (globalFilters.stage.length > 0) list = list.filter(s => globalFilters.stage.includes(s.stage));
+        if (globalFilters.date.length > 0) list = list.filter(s => globalFilters.date.includes(s.date));
+        if (globalFilters.categoryId.length > 0) list = list.filter(s => globalFilters.categoryId.includes(s.categoryId));
+
+        if (selectedZoneTab !== 'ALL') {
+            list = list.filter(s => s.categoryId === selectedZoneTab);
         }
 
-        if (scheduledTypeFilter !== 'ALL') {
-            data = data.filter(s => {
+        if (stageTypeTab !== 'ALL') {
+            list = list.filter(s => {
                 const item = (state.items || []).find(i => i.id === s.itemId);
-                return item?.performanceType === scheduledTypeFilter;
+                return item?.performanceType === stageTypeTab;
             });
         }
 
-        // Global search term
         if (globalSearchTerm) {
             const q = globalSearchTerm.toLowerCase();
-            data = data.filter(s => {
+            list = list.filter(s => {
                 const item = (state.items || []).find(i => i.id === s.itemId);
-                const category = (state.categories || []).find(c => c.id === s.categoryId);
-                return item?.name.toLowerCase().includes(q) || 
-                       s.stage.toLowerCase().includes(q) || 
-                       s.date.toLowerCase().includes(q) ||
-                       category?.name.toLowerCase().includes(q);
+                const cat = (state.categories || []).find(c => c.id === s.categoryId);
+                return (
+                    item?.name.toLowerCase().includes(q) ||
+                    s.stage.toLowerCase().includes(q) ||
+                    s.date.toLowerCase().includes(q) ||
+                    cat?.name.toLowerCase().includes(q)
+                );
             });
         }
-        
-        const days = state.settings.eventDays || [];
 
-        data.sort((a, b) => {
-            const dIdxA = days.indexOf(a.date);
-            const dIdxB = days.indexOf(b.date);
-            if (dIdxA !== dIdxB) return (dIdxA === -1 ? 999 : dIdxA) - (dIdxB === -1 ? 999 : dIdxB);
+        const daysOrder = state.settings.eventDays || [];
+        list.sort((a, b) => {
+            const dIdxA = daysOrder.indexOf(a.date);
+            const dIdxB = daysOrder.indexOf(b.date);
+            if (dIdxA !== dIdxB) {
+                return (dIdxA === -1 ? 999 : dIdxA) - (dIdxB === -1 ? 999 : dIdxB);
+            }
             const tA = parseTimeToMinutes(a.time);
             const tB = parseTimeToMinutes(b.time);
             return tA - tB;
         });
-        
-        return data;
-    }, [state, globalFilters, globalSearchTerm, scheduledCategoryFilter, scheduledTypeFilter]);
 
-    // Categorized Groupings for Display
-    const scheduleByCategories = useMemo(() => {
+        return list;
+    }, [state, globalFilters, globalSearchTerm, selectedZoneTab, stageTypeTab]);
+
+    // Grouped by Category / Zone
+    const scheduleGroupedByCategory = useMemo(() => {
         if (!state) return [];
-        const catMap = new Map<string, { category: any; events: ScheduledEvent[]; onStageCount: number; offStageCount: number }>();
+        const groupsMap = new Map<string, { category: { id: string; name: string }; events: ScheduledEvent[]; onStageCount: number; offStageCount: number }>();
 
-        // Pre-fill categories to maintain order
         (state.categories || []).forEach(cat => {
-            catMap.set(cat.id, { category: cat, events: [], onStageCount: 0, offStageCount: 0 });
+            groupsMap.set(cat.id, { category: cat, events: [], onStageCount: 0, offStageCount: 0 });
         });
-        catMap.set('uncategorized', { 
-            category: { id: 'uncategorized', name: 'General / Uncategorized' }, 
-            events: [], 
-            onStageCount: 0, 
-            offStageCount: 0 
-        });
+        groupsMap.set('uncategorized', { category: { id: 'uncategorized', name: 'General / Uncategorized' }, events: [], onStageCount: 0, offStageCount: 0 });
 
-        processedSchedule.forEach(evt => {
-            const key = evt.categoryId && catMap.has(evt.categoryId) ? evt.categoryId : 'uncategorized';
-            const group = catMap.get(key)!;
-            group.events.push(evt);
-            const item = (state.items || []).find(i => i.id === evt.itemId);
+        filteredSchedule.forEach(ev => {
+            const catId = ev.categoryId && groupsMap.has(ev.categoryId) ? ev.categoryId : 'uncategorized';
+            const group = groupsMap.get(catId)!;
+            group.events.push(ev);
+            const item = (state.items || []).find(i => i.id === ev.itemId);
             if (item?.performanceType === PerformanceType.ON_STAGE) group.onStageCount++;
             else group.offStageCount++;
         });
 
-        return Array.from(catMap.values()).filter(g => g.events.length > 0);
-    }, [state, processedSchedule]);
+        return Array.from(groupsMap.values()).filter(g => g.events.length > 0);
+    }, [state, filteredSchedule]);
 
-    const scheduleByStageType = useMemo(() => {
+    // Grouped by Performance Type (On Stage vs Off Stage)
+    const scheduleGroupedByStageType = useMemo(() => {
         if (!state) return { onStage: [], offStage: [] };
         const onStage: ScheduledEvent[] = [];
         const offStage: ScheduledEvent[] = [];
-
-        processedSchedule.forEach(evt => {
-            const item = (state.items || []).find(i => i.id === evt.itemId);
-            if (item?.performanceType === PerformanceType.ON_STAGE) {
-                onStage.push(evt);
-            } else {
-                offStage.push(evt);
-            }
+        filteredSchedule.forEach(ev => {
+            const item = (state.items || []).find(i => i.id === ev.itemId);
+            if (item?.performanceType === PerformanceType.ON_STAGE) onStage.push(ev);
+            else offStage.push(ev);
         });
-
         return { onStage, offStage };
-    }, [state, processedSchedule]);
+    }, [state, filteredSchedule]);
 
-    const scheduleByStageVenues = useMemo(() => {
+    // Grouped by Venue
+    const scheduleGroupedByVenue = useMemo(() => {
         if (!state) return [];
-        const venueMap = new Map<string, ScheduledEvent[]>();
-        
-        processedSchedule.forEach(evt => {
-            const venue = evt.stage || 'Unassigned Venue';
-            if (!venueMap.has(venue)) venueMap.set(venue, []);
-            venueMap.get(venue)!.push(evt);
+        const map = new Map<string, ScheduledEvent[]>();
+        filteredSchedule.forEach(ev => {
+            const v = ev.stage || 'Unassigned Venue';
+            if (!map.has(v)) map.set(v, []);
+            map.get(v)!.push(ev);
         });
+        return Array.from(map.entries()).map(([venue, events]) => ({ venue, events }));
+    }, [state, filteredSchedule]);
 
-        return Array.from(venueMap.entries()).map(([venue, events]) => ({
-            venue,
-            events
-        }));
-    }, [state, processedSchedule]);
-
-    // Multi-Day, Multi-Slot & Zone-Aware Sequential Scheduling Algorithm (Client Fallback)
-    const generateAlgorithmicSchedule = (
-        itemsToSchedule: any[], 
-        days: string[], 
-        times: string[], 
+    const generateDeterministicDurationSchedule = (
+        itemsToSchedule: any[],
+        days: string[],
+        times: string[],
         stages: string[],
-        startingTimeStr: string
+        startTimeStr: string
     ): ScheduledEvent[] => {
-        const schedule: ScheduledEvent[] = [];
-        
-        // Sort items first by name
-        const sortedItems = [...itemsToSchedule].sort((a: any, b: any) => (a.name || '').localeCompare(b.name || ''));
+        const result: ScheduledEvent[] = [];
+        const sortedItems = [...itemsToSchedule].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
 
-        // Group into zone categories
-        const gZoneItems = sortedItems.filter((i: any) => {
-            const cat = (state?.categories || []).find(c => c.id === i.categoryId);
-            return classifyCategory(cat?.name, i.categoryId) === 'G_ZONE';
+        const gZoneItems = sortedItems.filter(it => {
+            const cat = (state?.categories || []).find(c => c.id === it.categoryId);
+            return classifyCategory(cat?.name, it.categoryId) === 'G_ZONE';
         });
-        const subZoneItems = sortedItems.filter((i: any) => {
-            const cat = (state?.categories || []).find(c => c.id === i.categoryId);
-            return classifyCategory(cat?.name, i.categoryId) === 'SUB_ZONE';
+        const subZoneItems = sortedItems.filter(it => {
+            const cat = (state?.categories || []).find(c => c.id === it.categoryId);
+            return classifyCategory(cat?.name, it.categoryId) === 'SUB_ZONE';
         });
-        const highZoneItems = sortedItems.filter((i: any) => {
-            const cat = (state?.categories || []).find(c => c.id === i.categoryId);
-            return classifyCategory(cat?.name, i.categoryId) === 'HIGH_ZONE';
+        const highZoneItems = sortedItems.filter(it => {
+            const cat = (state?.categories || []).find(c => c.id === it.categoryId);
+            return classifyCategory(cat?.name, it.categoryId) === 'HIGH_ZONE';
         });
-        const otherItems = sortedItems.filter((i: any) => {
-            const cat = (state?.categories || []).find(c => c.id === i.categoryId);
-            return classifyCategory(cat?.name, i.categoryId) === 'OTHER';
+        const otherItems = sortedItems.filter(it => {
+            const cat = (state?.categories || []).find(c => c.id === it.categoryId);
+            return classifyCategory(cat?.name, it.categoryId) === 'OTHER';
         });
 
-        // Interleave / mingle Sub Zone and High Zone items so every day receives a balanced mix of both
-        const mingledSubAndHigh: any[] = [];
-        const maxSubHigh = Math.max(subZoneItems.length, highZoneItems.length);
-        for (let i = 0; i < maxSubHigh; i++) {
-            if (i < subZoneItems.length) mingledSubAndHigh.push(subZoneItems[i]);
-            if (i < highZoneItems.length) mingledSubAndHigh.push(highZoneItems[i]);
+        const mingledSubHigh: any[] = [];
+        const maxLen = Math.max(subZoneItems.length, highZoneItems.length);
+        for (let i = 0; i < maxLen; i++) {
+            if (i < subZoneItems.length) mingledSubHigh.push(subZoneItems[i]);
+            if (i < highZoneItems.length) mingledSubHigh.push(highZoneItems[i]);
         }
 
         const effectiveDays = days.length > 0 ? days : ['Day 1'];
         const effectiveStages = stages.length > 0 ? stages : ['Main Stage'];
-        const rawTimes = times.length > 0 ? times : ['09:00 AM', '11:30 AM', '02:00 PM', '04:30 PM'];
-        
-        // Sort all time slots chronologically
-        const sortedSlots = [...rawTimes].sort((a, b) => parseTimeToMinutes(a) - parseTimeToMinutes(b));
+        const rawSlots = times.length > 0 ? times : ['09:00 AM', '11:30 AM', '02:00 PM', '04:30 PM'];
+        const sortedSlots = [...rawSlots].sort((a, b) => parseTimeToMinutes(a) - parseTimeToMinutes(b));
 
         const numDays = Math.max(effectiveDays.length, 1);
-        const gZonePerDay = Math.ceil(gZoneItems.length / numDays);
-        const subHighPerDay = Math.ceil(mingledSubAndHigh.length / numDays);
-        const otherPerDay = Math.ceil(otherItems.length / numDays);
+        const gChunkSize = Math.ceil(gZoneItems.length / numDays);
+        const shChunkSize = Math.ceil(mingledSubHigh.length / numDays);
+        const oChunkSize = Math.ceil(otherItems.length / numDays);
 
-        let globalStageIdx = 0;
+        let stageCounter = 0;
 
         for (let dayIdx = 0; dayIdx < numDays; dayIdx++) {
-            const dayGZone = gZoneItems.slice(dayIdx * gZonePerDay, (dayIdx + 1) * gZonePerDay);
-            const daySubHigh = mingledSubAndHigh.slice(dayIdx * subHighPerDay, (dayIdx + 1) * subHighPerDay);
-            const dayOther = otherItems.slice(dayIdx * otherPerDay, (dayIdx + 1) * otherPerDay);
+            const dayG = gZoneItems.slice(dayIdx * gChunkSize, (dayIdx + 1) * gChunkSize);
+            const daySH = mingledSubHigh.slice(dayIdx * shChunkSize, (dayIdx + 1) * shChunkSize);
+            const dayO = otherItems.slice(dayIdx * oChunkSize, (dayIdx + 1) * oChunkSize);
 
-            // Combined day items: G-Zone kept intact, Sub/High mingled
-            const dayItems = [...dayGZone, ...daySubHigh, ...dayOther];
+            const dayItems = [...dayG, ...daySH, ...dayO];
             if (dayItems.length === 0) continue;
 
-            const currentDate = effectiveDays[dayIdx % effectiveDays.length];
-
-            // Distribute this day's items across all the available configured time slots
+            const day = effectiveDays[dayIdx % effectiveDays.length];
             const numSlots = Math.max(sortedSlots.length, 1);
             const itemsPerSlot = Math.ceil(dayItems.length / numSlots);
 
@@ -487,219 +454,199 @@ const SchedulePage: React.FC = () => {
                 const slotItems = dayItems.slice(slotIdx * itemsPerSlot, (slotIdx + 1) * itemsPerSlot);
                 if (slotItems.length === 0) continue;
 
-                const slotTimeString = sortedSlots[slotIdx % sortedSlots.length];
-                const slotStartMinutes = parseTimeToMinutes(slotTimeString);
+                const slotStartStr = sortedSlots[slotIdx % sortedSlots.length];
+                const slotBaseStartMins = parseTimeToMinutes(slotStartStr);
 
-                // Track timeline for each stage in this slot starting at slotStartMinutes
-                const stageTrackers: { [stageName: string]: number } = {};
-                effectiveStages.forEach(stg => {
-                    stageTrackers[stg] = slotStartMinutes;
-                });
+                const stageClocks: Record<string, number> = {};
+                effectiveStages.forEach(st => { stageClocks[st] = slotBaseStartMins; });
 
-                slotItems.forEach((item) => {
-                    // Rotate across all stages so EVERY stage is utilized
-                    const stageName = effectiveStages[globalStageIdx % effectiveStages.length];
-                    globalStageIdx++;
+                slotItems.forEach((it) => {
+                    const stage = effectiveStages[stageCounter % effectiveStages.length];
+                    stageCounter++;
 
-                    const currentStageTime = stageTrackers[stageName] || slotStartMinutes;
-                    const duration = (item.duration && Number(item.duration) > 0) ? Number(item.duration) : 30;
+                    const currentStageClock = stageClocks[stage] || slotBaseStartMins;
+                    const duration = (it.duration && Number(it.duration) > 0) ? Number(it.duration) : 30;
+                    const eventStartMins = Math.max(currentStageClock, slotBaseStartMins);
+                    const eventEndMins = eventStartMins + duration;
+                    const formattedStartTime = formatMinutesToTime(eventStartMins);
 
-                    const startMinutes = Math.max(currentStageTime, slotStartMinutes);
-                    const endMinutes = startMinutes + duration;
-                    const time = formatMinutesToTime(startMinutes);
-
-                    schedule.push({
-                        id: `sch_${Date.now()}_${dayIdx}_${slotIdx}_${globalStageIdx}_${Math.random().toString(36).substring(2, 6)}`,
-                        itemId: item.id,
-                        categoryId: item.categoryId || '',
-                        date: currentDate,
-                        time,
-                        stage: stageName
+                    result.push({
+                        id: `sch_${Date.now()}_${dayIdx}_${slotIdx}_${stageCounter}_${Math.random().toString(36).substring(2, 6)}`,
+                        itemId: it.id,
+                        categoryId: it.categoryId || '',
+                        date: day,
+                        time: formattedStartTime,
+                        stage
                     });
 
-                    // Advance this specific stage's timeline so the next item starts after this item finishes
-                    stageTrackers[stageName] = endMinutes;
+                    stageClocks[stage] = eventEndMins;
                 });
             }
         }
 
-        return schedule;
+        return result;
     };
 
-    // Auto Timeline Execution - Duration-Aware AI Scheduling
-    const generateScheduleWithAI = async () => {
-        if (!state) { 
-            setError('System data not loaded.'); 
-            return; 
+    const handleAutoGenerateSchedule = async () => {
+        if (!state) {
+            setScheduleError('System data not loaded.');
+            return;
         }
 
-        let eventDays = state.settings.eventDays || [];
-        let eventStages = state.settings.stages || [];
-        let eventTimes = state.settings.timeSlots || [];
+        let days = state.settings.eventDays || [];
+        let stages = state.settings.stages || [];
+        let times = state.settings.timeSlots || [];
 
-        // If configuration is empty, auto-populate recommended defaults
-        if (eventDays.length === 0 || eventStages.length === 0 || eventTimes.length === 0) {
-            const defaultDays = eventDays.length > 0 ? eventDays : ['Day 1 (Inaugural)', 'Day 2 (Grand Finale)'];
-            const defaultStages = eventStages.length > 0 ? eventStages : ['Main Stage', 'Auditorium A', 'Mini Hall'];
-            const defaultTimes = eventTimes.length > 0 ? eventTimes : ['09:00 AM', '11:30 AM', '02:00 PM', '04:30 PM'];
-
-            await updateSettings({
-                eventDays: defaultDays,
-                stages: defaultStages,
-                timeSlots: defaultTimes
-            });
-
-            eventDays = defaultDays;
-            eventStages = defaultStages;
-            eventTimes = defaultTimes;
+        if (days.length === 0 || stages.length === 0 || times.length === 0) {
+            const defaultDays = days.length > 0 ? days : ['Day 1 (Inaugural)', 'Day 2 (Grand Finale)'];
+            const defaultStages = stages.length > 0 ? stages : ['Main Stage', 'Auditorium A', 'Mini Hall'];
+            const defaultTimes = times.length > 0 ? times : ['09:00 AM', '11:30 AM', '02:00 PM', '04:30 PM'];
+            await updateSettings({ eventDays: defaultDays, stages: defaultStages, timeSlots: defaultTimes });
+            days = defaultDays;
+            stages = defaultStages;
+            times = defaultTimes;
         }
 
-        const effectiveStartTime = schedulerStartTime || eventTimes[0] || '09:00 AM';
-        const scheduledItemIds = new Set((state.schedule || []).map(s => s.itemId));
+        const effectiveStartTime = startTimeOverride || times[0] || '09:00 AM';
+        const existingItemIds = new Set((state.schedule || []).map(s => s.itemId));
 
-        // Filter items strictly matching currently active manual entry / scope selection
-        const itemsToSchedule = (state.items || []).filter(i => {
-            if (manualEntry.categoryId && i.categoryId !== manualEntry.categoryId) return false;
-            if (manualEntry.performanceType !== 'ALL' && i.performanceType !== manualEntry.performanceType) return false;
-            if (schedulerMode === 'APPEND' && scheduledItemIds.has(i.id)) return false;
+        const targetItems = (state.items || []).filter(item => {
+            if (newEvent.categoryId && item.categoryId !== newEvent.categoryId) return false;
+            if (newEvent.performanceType !== 'ALL' && item.performanceType !== newEvent.performanceType) return false;
+            if (genMode === 'APPEND' && existingItemIds.has(item.id)) return false;
             return true;
         });
 
         if ((state.items || []).length === 0) {
-            setError('No competition items registered. Please add items in Data Entry first.');
+            setScheduleError('No competition items registered. Please add items in Data Entry first.');
             return;
         }
 
-        if (itemsToSchedule.length === 0) {
-            if (schedulerMode === 'APPEND') {
-                setError(`All items for ${activeCategoryName} (${activePerformanceTypeName}) are already scheduled.`);
-            } else {
-                setError(`No items found matching ${activeCategoryName} (${activePerformanceTypeName}).`);
-            }
+        if (targetItems.length === 0) {
+            setScheduleError(
+                genMode === 'APPEND'
+                    ? `All items for ${scopeCategoryName} (${scopeTypeName}) are already scheduled.`
+                    : `No items found matching ${scopeCategoryName} (${scopeTypeName}).`
+            );
             return;
         }
 
-        setIsLoading(true); 
-        setError('');
-        setStatusMessage(`Calculating duration-based timeline for ${itemsToSchedule.length} items (Starting ${effectiveStartTime})...`);
+        setIsGenerating(true);
+        setScheduleError('');
+        setGenStatus(`Calculating duration-based timeline for ${targetItems.length} items (Starting ${effectiveStartTime})...`);
 
         try {
-            // Attach categoryName for AI model understanding
-            const itemsWithMetadata = itemsToSchedule.map(item => {
-                const cat = (state.categories || []).find(c => c.id === item.categoryId);
+            const enrichedItems = targetItems.map(it => {
+                const cat = (state.categories || []).find(c => c.id === it.categoryId);
                 return {
-                    ...item,
+                    ...it,
                     categoryName: cat?.name || ''
                 };
             });
 
-            // Call server proxy with filtered items and duration context
             const response = await fetch('/api/generate-schedule', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ 
-                    eventDays, 
-                    eventStages, 
-                    eventTimes, 
-                    items: itemsWithMetadata,
+                body: JSON.stringify({
+                    eventDays: days,
+                    eventStages: stages,
+                    eventTimes: times,
+                    items: enrichedItems,
                     startTime: effectiveStartTime
                 })
             });
 
-            let finalEvents: ScheduledEvent[] = [];
+            let generatedSchedule: ScheduledEvent[] = [];
 
             if (response.ok) {
                 const data = await response.json();
                 if (Array.isArray(data.schedule) && data.schedule.length > 0) {
-                    finalEvents = data.schedule;
+                    generatedSchedule = data.schedule;
                 }
             }
 
-            // Fallback if API returned empty
-            if (finalEvents.length === 0) {
-                setStatusMessage('Applying duration-sequenced scheduling matrix...');
-                finalEvents = generateAlgorithmicSchedule(itemsToSchedule, eventDays, eventTimes, eventStages, effectiveStartTime);
+            if (generatedSchedule.length === 0) {
+                setGenStatus('Applying duration-sequenced scheduling matrix...');
+                generatedSchedule = generateDeterministicDurationSchedule(targetItems, days, times, stages, effectiveStartTime);
             }
 
-            let resultingSchedule: ScheduledEvent[];
-            const hasSpecificFilter = manualEntry.categoryId !== '' || manualEntry.performanceType !== 'ALL';
+            let finalSchedule: ScheduledEvent[];
+            const isScopedFilterActive = newEvent.categoryId !== '' || newEvent.performanceType !== 'ALL';
 
-            if (schedulerMode === 'APPEND') {
-                resultingSchedule = [...(state.schedule || []), ...finalEvents];
-            } else if (hasSpecificFilter) {
-                // Targeted Replace: Remove only the scheduled events for the targeted items, preserving other categories/types
-                const targetItemIds = new Set(itemsToSchedule.map(i => i.id));
-                const remainingSchedule = (state.schedule || []).filter(s => !targetItemIds.has(s.itemId));
-                resultingSchedule = [...remainingSchedule, ...finalEvents];
+            if (genMode === 'APPEND') {
+                finalSchedule = [...(state.schedule || []), ...generatedSchedule];
+            } else if (isScopedFilterActive) {
+                const targetIdsSet = new Set(targetItems.map(it => it.id));
+                finalSchedule = [
+                    ...(state.schedule || []).filter(s => !targetIdsSet.has(s.itemId)),
+                    ...generatedSchedule
+                ];
             } else {
-                // Complete replace
-                resultingSchedule = finalEvents;
+                finalSchedule = generatedSchedule;
             }
 
-            await setSchedule(resultingSchedule);
-            setSuccessMessage(`Duration-aware timeline created for ${finalEvents.length} items (${activeCategoryName} · ${activePerformanceTypeName}) starting at ${effectiveStartTime}!`);
-        } catch (e: any) {
-            console.warn('AI schedule API error, applying deterministic fallback:', e);
+            await setSchedule(finalSchedule);
+            setSuccessBanner(`Duration-aware timeline created for ${generatedSchedule.length} items (${scopeCategoryName} · ${scopeTypeName}) starting at ${effectiveStartTime}!`);
+        } catch (err) {
+            console.warn('AI schedule API error, applying deterministic fallback:', err);
             try {
-                const fallbackSchedule = generateAlgorithmicSchedule(itemsToSchedule, eventDays, eventTimes, eventStages, effectiveStartTime);
-                let resultingSchedule: ScheduledEvent[];
-                const hasSpecificFilter = manualEntry.categoryId !== '' || manualEntry.performanceType !== 'ALL';
+                const fallbackSchedule = generateDeterministicDurationSchedule(targetItems, days, times, stages, effectiveStartTime);
+                let finalSchedule: ScheduledEvent[];
+                const isScopedFilterActive = newEvent.categoryId !== '' || newEvent.performanceType !== 'ALL';
 
-                if (schedulerMode === 'APPEND') {
-                    resultingSchedule = [...(state.schedule || []), ...fallbackSchedule];
-                } else if (hasSpecificFilter) {
-                    const targetItemIds = new Set(itemsToSchedule.map(i => i.id));
-                    const remainingSchedule = (state.schedule || []).filter(s => !targetItemIds.has(s.itemId));
-                    resultingSchedule = [...remainingSchedule, ...fallbackSchedule];
+                if (genMode === 'APPEND') {
+                    finalSchedule = [...(state.schedule || []), ...fallbackSchedule];
+                } else if (isScopedFilterActive) {
+                    const targetIdsSet = new Set(targetItems.map(it => it.id));
+                    finalSchedule = [
+                        ...(state.schedule || []).filter(s => !targetIdsSet.has(s.itemId)),
+                        ...fallbackSchedule
+                    ];
                 } else {
-                    resultingSchedule = fallbackSchedule;
+                    finalSchedule = fallbackSchedule;
                 }
 
-                await setSchedule(resultingSchedule);
-                setSuccessMessage(`Duration-sequenced timeline generated for ${fallbackSchedule.length} items (${activeCategoryName} · ${activePerformanceTypeName})!`);
-            } catch (err: any) {
-                console.error(err);
-                setError('Timeline generation failed. Please verify stage configurations.');
+                await setSchedule(finalSchedule);
+                setSuccessBanner(`Duration-sequenced timeline generated for ${fallbackSchedule.length} items (${scopeCategoryName} · ${scopeTypeName})!`);
+            } catch (fallbackErr) {
+                console.error(fallbackErr);
+                setScheduleError('Timeline generation failed. Please verify stage configurations.');
             }
-        } finally { 
-            setIsLoading(false); 
-            setStatusMessage('');
+        } finally {
+            setIsGenerating(false);
+            setGenStatus('');
         }
     };
 
-    // 1-Click Load Presets
-    const handleLoadPresets = async () => {
+    const handleLoadRecommendedConfig = async () => {
         if (!state) return;
         await updateSettings({
             eventDays: ['Day 1', 'Day 2'],
             stages: ['Main Stage', 'Auditorium', 'Conference Hall'],
             timeSlots: ['09:00 AM', '11:30 AM', '02:00 PM', '04:00 PM', '06:00 PM']
         });
-        setSuccessMessage('Standard festival dates, stages, and slots loaded!');
+        setSuccessBanner('Standard festival dates, stages, and slots loaded!');
     };
 
-    // Single Event Delete Handler
-    const handleDeleteEvent = async (event: ScheduledEvent) => {
-        setLastDeletedEvent(event);
+    const handleDeleteEvent = async (ev: ScheduledEvent) => {
+        setLastDeleted(ev);
         if (deleteScheduleEvent) {
-            await deleteScheduleEvent(event.id);
+            await deleteScheduleEvent(ev.id);
         } else {
-            const next = (state?.schedule || []).filter(s => s.id !== event.id);
+            const next = (state?.schedule || []).filter(s => s.id !== ev.id);
             await setSchedule(next);
         }
         setConfirmDeleteId(null);
-        setSuccessMessage(`Removed "${state?.items.find(i => i.id === event.itemId)?.name || 'Event'}" from schedule.`);
+        setSuccessBanner(`Removed "${state?.items.find(i => i.id === ev.itemId)?.name || 'Event'}" from schedule.`);
     };
 
-    // Undo Delete Handler
     const handleUndoDelete = async () => {
-        if (!lastDeletedEvent || !state) return;
-        await addScheduleEvent(lastDeletedEvent);
-        setLastDeletedEvent(null);
-        setSuccessMessage('Restored event to schedule.');
+        if (!lastDeleted || !state) return;
+        await addScheduleEvent(lastDeleted);
+        setLastDeleted(null);
+        setSuccessBanner('Restored event to schedule.');
     };
 
-    // Clear All Schedule Handler
     const handleClearAllSchedule = async () => {
         if (clearSchedule) {
             await clearSchedule();
@@ -707,127 +654,135 @@ const SchedulePage: React.FC = () => {
             await setSchedule([]);
         }
         setShowClearAllModal(false);
-        setSuccessMessage('Schedule timeline cleared.');
+        setSuccessBanner('Schedule timeline cleared.');
     };
 
     const handleManualAdd = async () => {
         if (!state) return;
-        const { itemId, date, time, stage } = manualEntry;
-        if (!itemId || !date || !time || !stage) { 
-            setError("Please fill out Category, Item, Date, Time, and Stage."); 
-            return; 
+        const { itemId, date, time, stage } = newEvent;
+        if (!itemId || !date || !time || !stage) {
+            setScheduleError('Please fill out Category, Item, Date, Time, and Stage.');
+            return;
         }
         const item = state.items.find(i => i.id === itemId);
-        await addScheduleEvent({ 
-            id: `sch_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`, 
-            itemId, 
-            categoryId: item?.categoryId || '', 
-            date, 
-            time, 
-            stage 
+        await addScheduleEvent({
+            id: `sch_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+            itemId,
+            categoryId: item?.categoryId || '',
+            date,
+            time,
+            stage
         });
-        setManualEntry(prev => ({ ...prev, itemId: '' }));
-        setSuccessMessage(`Added "${item?.name}" (${item?.duration || 30}m) to timeline.`);
+        setNewEvent(prev => ({ ...prev, itemId: '' }));
+        setSuccessBanner(`Added "${item?.name}" (${item?.duration || 30}m) to timeline.`);
     };
 
-    const handleEditSave = async () => { 
-        if (!state || !editFormData) return; 
-        const next = (state.schedule || []).map(s => s.id === editFormData.id ? editFormData : s);
-        await setSchedule(next); 
-        setEditingId(null); 
-        setSuccessMessage('Schedule entry updated.');
+    const handleSaveEdit = async () => {
+        if (!state || !editValues) return;
+        const next = (state.schedule || []).map(ev => ev.id === editValues.id ? editValues : ev);
+        await setSchedule(next);
+        setEditingId(null);
+        setSuccessBanner('Schedule entry updated.');
     };
 
-    const togglePriority = async () => {
-        const next = isTimePrimary ? 'DATE_FIRST' : 'TIME_FIRST';
-        await updateSettings({ scheduleDisplayPriority: next });
+    const handleQuickTogglePriority = async () => {
+        await updateSettings({ scheduleDisplayPriority: isTimePrimary ? 'DATE_FIRST' : 'TIME_FIRST' });
     };
 
     if (!state) return <div className="p-10 text-center italic text-zinc-500">Synchronizing timeline...</div>;
 
-    const selectClasses = "w-full appearance-none rounded-xl sm:rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-[#151816] py-2 sm:py-3.5 px-3 sm:px-4 text-xs sm:text-sm font-black uppercase tracking-widest text-zinc-800 dark:text-zinc-200 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500/50 transition-all cursor-pointer";
-    const labelClass = "block text-[8px] sm:text-[10px] font-black uppercase tracking-[0.15em] sm:tracking-[0.2em] text-zinc-400 mb-1 sm:mb-1.5 ml-1";
+    const selectCls = 'w-full appearance-none rounded-xl border border-[#E5DFD8] dark:border-zinc-700 bg-[#FAF8F6] dark:bg-zinc-900 py-2.5 pl-3.5 pr-9 text-xs sm:text-sm font-medium text-[#1C1917] dark:text-zinc-100 outline-none focus:bg-[#EEF4FF]/40 focus:border-[#385596] focus:ring-2 focus:ring-[#385596]/15 transition-all cursor-pointer truncate';
+    const labelCls = 'block text-xs font-semibold text-[#57534E] dark:text-zinc-400 mb-1.5';
 
-    // Reusable Event Card Component with Duration & End-Time Calculation
-    const renderEventCard = (event: ScheduledEvent) => {
-        const isEditing = editingId === event.id;
-        const isConfirmingDelete = confirmDeleteId === event.id;
-        const item = (state.items || []).find(i => i.id === event.itemId);
-        const category = (state.categories || []).find(c => c.id === event.categoryId);
-        const catColor = getCategoryColor(category?.name || '');
-        const stageColor = getDynamicColor(event.stage);
+    // Card Renderer for Reuse Across Views
+    const renderEventCard = (ev: ScheduledEvent) => {
+        const isEditing = editingId === ev.id;
+        const isConfirmingDelete = confirmDeleteId === ev.id;
+        const item = (state.items || []).find(i => i.id === ev.itemId);
+        const category = (state.categories || []).find(c => c.id === ev.categoryId);
+        const catStyles = getCategoryColor(category?.name || '');
+        const stageColor = getDynamicColor(ev.stage);
         const isOnStage = item?.performanceType === PerformanceType.ON_STAGE;
         const duration = (item?.duration && Number(item.duration) > 0) ? Number(item.duration) : 30;
-        
-        const startMinutes = parseTimeToMinutes(event.time);
-        const endMinutes = startMinutes + duration;
-        const endTimeStr = formatMinutesToTime(endMinutes);
+        const startMins = parseTimeToMinutes(ev.time);
+        const endMins = startMins + duration;
+        const endTimeStr = formatMinutesToTime(endMins);
 
         return (
-            <div 
-                key={event.id} 
-                className={`group relative bg-white dark:bg-[#151816] rounded-[1.2rem] sm:rounded-[2.2rem] border-2 transition-all duration-300 hover:-translate-y-1 shadow-sm flex flex-col justify-between ${
-                    isEditing 
-                        ? 'border-indigo-500 shadow-md ring-2 ring-indigo-500/10' 
-                        : isConfirmingDelete
-                            ? 'border-rose-500 ring-2 ring-rose-500/20'
-                            : 'border-zinc-100 dark:border-white/5 hover:border-zinc-200 dark:hover:border-zinc-700'
-                }`}
+            <div
+                key={ev.id}
+                className={`group relative bg-white dark:bg-[#141416] rounded-2xl border transition-all duration-200 shadow-soft-card hover:shadow-[0_12px_30px_-10px_rgba(24,20,18,0.12)] flex flex-col justify-between ${isEditing ? 'border-[#385596] ring-2 ring-[#385596]/15' : isConfirmingDelete ? 'border-rose-500 ring-2 ring-rose-500/20' : 'border-[#EAE4DD] dark:border-zinc-800 hover:border-[#C7D8F5] dark:hover:border-blue-800/60'}`}
             >
-                {isEditing && editFormData ? (
-                    <div className="p-4 sm:p-6 space-y-3 sm:space-y-4">
-                        <div className="flex justify-between items-center mb-1">
-                            <span className="text-[8px] sm:text-[10px] font-black uppercase text-indigo-500 tracking-widest">Editing Entry</span>
+                {isEditing && editValues ? (
+                    <div className="p-4 sm:p-5 space-y-3">
+                        <div className="flex justify-between items-center">
+                            <span className="text-xs font-semibold text-[#385596] dark:text-blue-400">Editing Entry</span>
                             <div className="flex gap-1.5">
-                                <button onClick={handleEditSave} className="p-1.5 bg-emerald-500 text-white rounded-lg shadow-sm hover:bg-emerald-600 transition-colors"><Check size={14} strokeWidth={3}/></button>
-                                <button onClick={() => setEditingId(null)} className="p-1.5 bg-zinc-200 dark:bg-zinc-800 text-zinc-500 rounded-lg hover:bg-zinc-300 transition-colors"><X size={14} strokeWidth={3}/></button>
+                                <button onClick={handleSaveEdit} className="p-1.5 bg-emerald-600 text-white rounded-lg shadow-xs hover:bg-emerald-700 transition-colors"><Check size={14} strokeWidth={2.5} /></button>
+                                <button onClick={() => setEditingId(null)} className="p-1.5 bg-[#FAF6F2] dark:bg-zinc-800 text-stone-500 rounded-lg hover:bg-stone-200 transition-colors"><X size={14} strokeWidth={2.5} /></button>
                             </div>
                         </div>
-                        <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                        <div className="grid grid-cols-2 gap-2.5">
                             <div className="relative">
-                                <select value={editFormData.date || ''} onChange={e => setEditFormData({...editFormData, date: e.target.value})} className="w-full appearance-none p-2 bg-zinc-50 dark:bg-zinc-900 border rounded-lg text-[10px] font-bold outline-none focus:ring-1 focus:ring-indigo-500">{(state.settings.eventDays || []).map(d => <option key={d} value={d}>{d}</option>)}</select>
-                                <ChevronDown size={10} className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+                                <select
+                                    value={editValues.date || ''}
+                                    onChange={e => setEditValues({ ...editValues, date: e.target.value })}
+                                    className="w-full appearance-none py-2 pl-2.5 pr-7 bg-[#FAF8F6] dark:bg-zinc-900 border border-[#E5DFD8] dark:border-zinc-700 rounded-xl text-xs font-medium outline-none focus:border-[#385596]"
+                                >
+                                    {(state.settings.eventDays || []).map(d => <option key={d} value={d}>{d}</option>)}
+                                </select>
+                                <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" />
                             </div>
                             <div className="relative">
-                                <input 
+                                <input
                                     type="text"
-                                    value={editFormData.time || ''} 
-                                    onChange={e => setEditFormData({...editFormData, time: e.target.value})} 
+                                    value={editValues.time || ''}
+                                    onChange={e => setEditValues({ ...editValues, time: e.target.value })}
                                     placeholder="04:00 PM"
-                                    className="w-full p-2 bg-zinc-50 dark:bg-zinc-900 border rounded-lg text-[10px] font-bold outline-none focus:ring-1 focus:ring-indigo-500" 
+                                    className="w-full py-2 px-2.5 bg-[#FAF8F6] dark:bg-zinc-900 border border-[#E5DFD8] dark:border-zinc-700 rounded-xl text-xs font-medium outline-none focus:border-[#385596]"
                                 />
                             </div>
                             <div className="relative col-span-2">
-                                <select value={editFormData.stage || ''} onChange={e => setEditFormData({...editFormData, stage: e.target.value})} className="w-full appearance-none p-2 bg-zinc-50 dark:bg-zinc-900 border rounded-lg text-[10px] font-bold outline-none focus:ring-1 focus:ring-indigo-500">{(state.settings.stages || []).map(s => <option key={s} value={s}>{s}</option>)}</select>
-                                <ChevronDown size={10} className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+                                <select
+                                    value={editValues.stage || ''}
+                                    onChange={e => setEditValues({ ...editValues, stage: e.target.value })}
+                                    className="w-full appearance-none py-2 pl-2.5 pr-7 bg-[#FAF8F6] dark:bg-zinc-900 border border-[#E5DFD8] dark:border-zinc-700 rounded-xl text-xs font-medium outline-none focus:border-[#385596]"
+                                >
+                                    {(state.settings.stages || []).map(s => <option key={s} value={s}>{s}</option>)}
+                                </select>
+                                <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" />
                             </div>
                         </div>
                     </div>
                 ) : (
                     <>
-                        <div className="p-4 sm:p-6 pb-0">
-                            <div className="flex justify-between items-start mb-2 sm:mb-4">
-                                <div className="flex flex-col min-w-0 pr-2">
+                        <div className="p-4 sm:p-5 pb-3">
+                            <div className="flex justify-between items-start gap-2 mb-3">
+                                <div className="flex flex-col min-w-0">
                                     {isTimePrimary ? (
                                         <>
                                             <div className="flex items-baseline gap-1.5 flex-wrap">
-                                                <span className="text-xl sm:text-2xl font-black text-zinc-900 dark:text-white uppercase tracking-tighter leading-none">
-                                                    {event.time}
+                                                <span className="text-lg sm:text-xl font-bold text-[#1C1917] dark:text-white tracking-tight leading-none tabular-nums">
+                                                    {ev.time}
                                                 </span>
-                                                <span className="text-[10px] sm:text-xs font-bold text-zinc-400">
+                                                <span className="text-xs font-medium text-[#78716C] dark:text-zinc-400 tabular-nums">
                                                     → {endTimeStr}
                                                 </span>
                                             </div>
-                                            <span className="text-[8px] sm:text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-0.5 sm:mt-1 truncate">{event.date}</span>
+                                            <span className="text-xs font-medium text-[#6B645E] dark:text-zinc-400 mt-1 truncate">
+                                                {ev.date}
+                                            </span>
                                         </>
                                     ) : (
                                         <>
-                                            <span className="text-lg sm:text-xl font-black text-zinc-900 dark:text-white uppercase tracking-tighter leading-none truncate">{event.date}</span>
-                                            <div className="flex items-baseline gap-1.5 mt-0.5 sm:mt-1 flex-wrap">
-                                                <span className="text-xs sm:text-sm font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-tight">
-                                                    {event.time}
+                                            <span className="text-base sm:text-lg font-bold text-[#1C1917] dark:text-white tracking-tight leading-none truncate">
+                                                {ev.date}
+                                            </span>
+                                            <div className="flex items-baseline gap-1.5 mt-1 flex-wrap">
+                                                <span className="text-xs sm:text-sm font-bold text-[#385596] dark:text-blue-400 tabular-nums">
+                                                    {ev.time}
                                                 </span>
-                                                <span className="text-[9px] sm:text-[10px] font-bold text-zinc-400">
+                                                <span className="text-xs font-medium text-[#78716C] dark:text-zinc-400 tabular-nums">
                                                     → {endTimeStr}
                                                 </span>
                                             </div>
@@ -835,79 +790,74 @@ const SchedulePage: React.FC = () => {
                                     )}
                                 </div>
 
-                                {/* Event Card Actions */}
                                 <div className="flex items-center gap-1 shrink-0">
                                     {isConfirmingDelete ? (
-                                        <div className="flex items-center gap-1 bg-rose-50 dark:bg-rose-950/60 p-1 rounded-xl border border-rose-200 dark:border-rose-900 animate-in zoom-in-95">
-                                            <button 
-                                                onClick={() => handleDeleteEvent(event)} 
-                                                className="px-2 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[9px] font-black uppercase tracking-wider transition-colors shadow-sm"
+                                        <div className="flex items-center gap-1 bg-rose-50 dark:bg-rose-950/60 p-1 rounded-full border border-rose-200 dark:border-rose-900 animate-in zoom-in-95">
+                                            <button
+                                                onClick={() => handleDeleteEvent(ev)}
+                                                className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-full text-[11px] font-semibold transition-colors"
                                                 title="Confirm Deletion"
                                             >
                                                 Delete
                                             </button>
-                                            <button 
-                                                onClick={() => setConfirmDeleteId(null)} 
-                                                className="p-1 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors"
+                                            <button
+                                                onClick={() => setConfirmDeleteId(null)}
+                                                className="p-1 text-stone-400 hover:text-stone-700 dark:hover:text-zinc-200 transition-colors"
                                                 title="Cancel"
                                             >
-                                                <X size={12} />
+                                                <X size={13} />
                                             </button>
                                         </div>
                                     ) : (
                                         <>
-                                            <button 
-                                                onClick={() => { setEditingId(event.id); setEditFormData(event); }} 
-                                                className="p-1.5 text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-zinc-800 rounded-lg transition-all"
+                                            <button
+                                                onClick={() => { setEditingId(ev.id); setEditValues(ev); }}
+                                                className="p-1.5 text-stone-400 hover:text-[#385596] hover:bg-[#EEF4FF] dark:hover:bg-zinc-800 rounded-full transition-all"
                                                 title="Edit Event Schedule"
                                             >
-                                                <Edit2 size={14}/>
+                                                <Edit2 size={14} />
                                             </button>
-                                            <button 
-                                                onClick={() => setConfirmDeleteId(event.id)} 
-                                                className="p-1.5 text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-zinc-800 rounded-lg transition-all"
+                                            <button
+                                                onClick={() => setConfirmDeleteId(ev.id)}
+                                                className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-zinc-800 rounded-full transition-all"
                                                 title="Delete Event from Schedule"
                                             >
-                                                <Trash2 size={14}/>
+                                                <Trash2 size={14} />
                                             </button>
                                         </>
                                     )}
                                 </div>
                             </div>
 
-                            <div className="mb-3 sm:mb-4">
-                                <h4 className="text-sm sm:text-lg font-black text-amazio-primary dark:text-white uppercase tracking-tight leading-tight mb-1 sm:mb-2 line-clamp-1">
+                            <div className="space-y-2.5">
+                                <h4 className="text-base font-bold text-[#1C1917] dark:text-white tracking-tight leading-snug line-clamp-2">
                                     {item?.name || 'Unassigned Item'}
                                 </h4>
                                 <div className="flex flex-wrap items-center gap-1.5">
-                                    <span className={`inline-block px-2 py-0.5 rounded-md text-[7px] sm:text-[9px] font-black uppercase tracking-widest border ${catColor}`}>
+                                    <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${catStyles}`}>
                                         {category?.name || 'General Zone'}
                                     </span>
-                                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[7px] sm:text-[9px] font-black uppercase tracking-widest border ${
-                                        isOnStage 
-                                            ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800' 
-                                            : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800'
-                                    }`}>
-                                        {isOnStage ? <Mic size={9} /> : <FileText size={9} />}
+                                    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${isOnStage ? 'bg-[#EEF4FF] text-[#385596] border-[#D4E2F7] dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800' : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800'}`}>
+                                        {isOnStage ? <Mic size={10} /> : <FileText size={10} />}
                                         {isOnStage ? 'On Stage' : 'Off Stage'}
                                     </span>
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[7px] sm:text-[9px] font-black uppercase tracking-widest border bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800">
-                                        <Timer size={9} />
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800">
+                                        <Timer size={10} />
                                         {duration}m
                                     </span>
                                 </div>
                             </div>
                         </div>
 
-                        <div className="mt-auto p-4 sm:p-6 pt-3 sm:pt-4 border-t border-zinc-50 dark:border-white/5 flex items-center justify-between bg-zinc-50/40 dark:bg-black/10 rounded-b-[1.2rem] sm:rounded-b-[2.2rem]">
+                        <div className="mt-auto px-4 sm:px-5 py-3 border-t border-[#F2EDE7] dark:border-zinc-800/80 flex items-center justify-between gap-2 bg-[#FAF6F2]/50 dark:bg-black/15 rounded-b-2xl">
                             <div className="flex items-center gap-1.5 min-w-0">
-                                <MapPin size={12} style={{ color: stageColor }} />
-                                <span className="text-[8px] sm:text-[10px] font-black uppercase tracking-widest truncate" style={{ color: stageColor }}>
-                                    {event.stage}
+                                <MapPin size={13} className="shrink-0" style={{ color: stageColor }} />
+                                <span className="text-xs font-semibold truncate" style={{ color: stageColor }}>
+                                    {ev.stage}
                                 </span>
                             </div>
-                            <div className="text-[7px] sm:text-[9px] font-bold text-zinc-400 uppercase tracking-wider shrink-0">
-                                {event.date}
+                            <div className="text-xs font-medium text-[#6B645E] dark:text-zinc-400 shrink-0">
+                                {ev.date}
                             </div>
                         </div>
                     </>
@@ -918,53 +868,49 @@ const SchedulePage: React.FC = () => {
 
     return (
         <div className="space-y-6 sm:space-y-10 animate-in fade-in duration-500 pb-24 relative">
-            {/* Header */}
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+            {/* Page Header */}
+            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
                 <div>
-                    <h2 className="text-3xl sm:text-5xl font-black font-serif text-amazio-primary dark:text-white tracking-tighter uppercase leading-none">Event Schedule</h2>
-                    <p className="text-zinc-500 dark:text-zinc-400 mt-2 sm:mt-3 font-medium text-sm sm:text-lg italic">Duration-aware timeline management, categorized stage scheduling, and festival logistics.</p>
+                    <h2 className="text-3xl font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight leading-tight">Event Schedule</h2>
+                    <p className="text-sm text-[#6B645E] dark:text-zinc-400 mt-1">Duration-aware timeline management, categorized stage scheduling, and festival logistics.</p>
                 </div>
-                {lastDeletedEvent && (
-                    <button 
+                {lastDeleted && (
+                    <button
                         onClick={handleUndoDelete}
-                        className="flex items-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-lg hover:bg-indigo-700 active:scale-95 transition-all"
+                        className="flex items-center gap-2 px-4 py-2 bg-[#385596] text-white rounded-full text-xs font-medium shadow-xs hover:bg-[#2E467D] active:scale-95 transition-all"
                     >
                         <RotateCcw size={14} /> Undo Last Delete
                     </button>
                 )}
             </div>
 
-            {/* Notifications */}
-            {successMessage && (
+            {/* Notification Banners */}
+            {successBanner && (
                 <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs sm:text-sm font-bold flex items-center justify-between shadow-sm animate-in slide-in-from-top-2">
                     <div className="flex items-center gap-2.5">
                         <CheckCircle2 size={18} className="shrink-0 text-emerald-500" />
-                        <span>{successMessage}</span>
+                        <span>{successBanner}</span>
                     </div>
-                    <button onClick={() => setSuccessMessage('')} className="p-1 hover:bg-emerald-500/20 rounded-lg transition-colors">
-                        <X size={14} />
-                    </button>
+                    <button onClick={() => setSuccessBanner('')} className="p-1 hover:bg-emerald-500/20 rounded-lg transition-colors"><X size={14} /></button>
                 </div>
             )}
 
-            {error && (
+            {scheduleError && (
                 <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs sm:text-sm font-bold flex items-center justify-between shadow-sm animate-in slide-in-from-top-2">
                     <div className="flex items-center gap-2.5">
                         <AlertTriangle size={18} className="shrink-0 text-rose-500" />
-                        <span>{error}</span>
+                        <span>{scheduleError}</span>
                     </div>
-                    <button onClick={() => setError('')} className="p-1 hover:bg-rose-500/20 rounded-lg transition-colors">
-                        <X size={14} />
-                    </button>
+                    <button onClick={() => setScheduleError('')} className="p-1 hover:bg-rose-500/20 rounded-lg transition-colors"><X size={14} /></button>
                 </div>
             )}
 
-            {/* AI Scheduler & Auto Timeline Card */}
+            {/* AI AUTO-SCHEDULER HERO SECTION */}
             <div className="bg-gradient-to-br from-amber-500/10 via-amber-500/5 to-transparent dark:bg-zinc-900/50 rounded-[1.5rem] sm:rounded-[2.5rem] border border-amber-500/30 p-6 sm:p-10 shadow-glass-light dark:shadow-2xl relative overflow-hidden">
                 <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
                     <Sparkles size={140} className="text-amber-500" />
                 </div>
-                
+
                 <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 sm:gap-10 relative z-10">
                     <div className="max-w-2xl space-y-4">
                         <div>
@@ -975,28 +921,25 @@ const SchedulePage: React.FC = () => {
                             </div>
                             <SectionTitle title="Auto Timeline & AI Scheduler" icon={Sparkles} accentColor="amber" />
                             <p className="text-zinc-600 dark:text-zinc-400 text-xs sm:text-base leading-relaxed font-medium">
-                                Mingles Sub Zone & High Zone programmes evenly across competition days while keeping G-Zone intact, utilizing all updated time slots ({(state.settings.timeSlots || []).join(', ') || 'configured slots'}) and stages with zero simultaneous stage overlaps.
+                                Mingles Sub Zone &amp; High Zone programmes evenly across competition days while keeping G-Zone intact, utilizing all updated time slots ({(state.settings.timeSlots || []).join(', ') || 'configured slots'}) and stages with zero simultaneous stage overlaps.
                             </p>
                         </div>
 
-                        {/* Active Scope Badge and Controls */}
                         <div className="p-3.5 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex flex-wrap items-center justify-between gap-3">
                             <div className="flex items-center gap-2.5">
                                 <div className="p-2 bg-amber-500 text-white rounded-xl shadow-sm">
-                                    <Target size={16} />
+                                    <SlidersHorizontal size={16} />
                                 </div>
                                 <div>
-                                    <div className="text-[9px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-300">
-                                        Active Scheduling Scope & Slots
-                                    </div>
+                                    <div className="text-[9px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-300">Active Scheduling Scope &amp; Slots</div>
                                     <div className="text-xs sm:text-sm font-black text-zinc-800 dark:text-zinc-100 flex items-center gap-1.5 flex-wrap">
-                                        <span className="text-indigo-600 dark:text-indigo-400">{activeCategoryName}</span>
+                                        <span className="text-indigo-600 dark:text-indigo-400">{scopeCategoryName}</span>
                                         <span className="text-zinc-400">•</span>
-                                        <span className="text-emerald-600 dark:text-emerald-400">{activePerformanceTypeName}</span>
+                                        <span className="text-emerald-600 dark:text-emerald-400">{scopeTypeName}</span>
                                         <span className="text-zinc-400">•</span>
                                         <span className="text-amber-600 dark:text-amber-400">{(state.settings.timeSlots || []).length} Active Slots</span>
                                         <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
-                                            {aiTargetItems.length} items targeted
+                                            {scopedItemsToGenerate.length} items targeted
                                         </span>
                                     </div>
                                 </div>
@@ -1004,15 +947,15 @@ const SchedulePage: React.FC = () => {
 
                             <div className="flex items-center gap-2 flex-wrap">
                                 <div className="flex items-center bg-white dark:bg-zinc-800 p-1 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm shrink-0">
-                                    <button 
-                                        onClick={() => setSchedulerMode('REPLACE')}
-                                        className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${schedulerMode === 'REPLACE' ? 'bg-amber-500 text-white shadow' : 'text-zinc-400 hover:text-zinc-600'}`}
+                                    <button
+                                        onClick={() => setGenMode('REPLACE')}
+                                        className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${genMode === 'REPLACE' ? 'bg-amber-500 text-white shadow' : 'text-zinc-400 hover:text-zinc-600'}`}
                                     >
-                                        {manualEntry.categoryId || manualEntry.performanceType !== 'ALL' ? 'Replace Scope' : 'Replace All'}
+                                        {newEvent.categoryId || newEvent.performanceType !== 'ALL' ? 'Replace Scope' : 'Replace All'}
                                     </button>
-                                    <button 
-                                        onClick={() => setSchedulerMode('APPEND')}
-                                        className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${schedulerMode === 'APPEND' ? 'bg-amber-500 text-white shadow' : 'text-zinc-400 hover:text-zinc-600'}`}
+                                    <button
+                                        onClick={() => setGenMode('APPEND')}
+                                        className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${genMode === 'APPEND' ? 'bg-amber-500 text-white shadow' : 'text-zinc-400 hover:text-zinc-600'}`}
                                     >
                                         Append Unscheduled
                                     </button>
@@ -1021,37 +964,33 @@ const SchedulePage: React.FC = () => {
                         </div>
 
                         {((state.settings.eventDays || []).length === 0 || (state.settings.stages || []).length === 0) && (
-                            <button 
-                                onClick={handleLoadPresets}
+                            <button
+                                onClick={handleLoadRecommendedConfig}
                                 className="px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider bg-white dark:bg-zinc-800 border border-amber-300 text-amber-700 dark:text-amber-400 hover:bg-amber-50 transition-all shadow-sm flex items-center gap-1.5"
                             >
-                                <SlidersHorizontal size={12} /> Auto-Load Default Venues & Days
+                                <CheckSquare size={12} /> Auto-Load Default Venues &amp; Days
                             </button>
                         )}
                     </div>
 
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto shrink-0">
-                        <button 
-                            onClick={generateScheduleWithAI} 
-                            disabled={isLoading || aiTargetItems.length === 0} 
-                            className={`w-full sm:w-auto px-6 py-4 sm:px-8 sm:py-5 rounded-2xl font-black uppercase tracking-widest text-xs sm:text-sm shadow-xl transition-all active:scale-95 flex items-center justify-center gap-2.5 ${
-                                isLoading || aiTargetItems.length === 0
-                                    ? 'bg-zinc-200 dark:bg-zinc-800 text-zinc-400 cursor-not-allowed shadow-none' 
-                                    : 'bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white shadow-amber-500/25 ring-2 ring-amber-400/50'
-                            }`}
+                        <button
+                            onClick={handleAutoGenerateSchedule}
+                            disabled={isGenerating || scopedItemsToGenerate.length === 0}
+                            className={`w-full sm:w-auto px-6 py-4 sm:px-8 sm:py-5 rounded-2xl font-black uppercase tracking-widest text-xs sm:text-sm shadow-xl transition-all active:scale-95 flex items-center justify-center gap-2.5 ${isGenerating || scopedItemsToGenerate.length === 0 ? 'bg-zinc-200 dark:bg-zinc-800 text-zinc-400 cursor-not-allowed shadow-none' : 'bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white shadow-amber-500/25 ring-2 ring-amber-400/50'}`}
                         >
-                            {isLoading ? (
+                            {isGenerating ? (
                                 <>
                                     <RefreshCw className="animate-spin" size={18} />
-                                    <span>{statusMessage || 'Computing Timeline...'}</span>
+                                    <span>{genStatus || 'Computing Timeline...'}</span>
                                 </>
                             ) : (
                                 <>
                                     <Sparkles size={18} />
                                     <span>
-                                        {aiTargetItems.length === 0 
-                                            ? 'No Items In Scope' 
-                                            : `Schedule Scope (${aiTargetItems.length})`}
+                                        {scopedItemsToGenerate.length === 0
+                                            ? 'No Items In Scope'
+                                            : `Schedule Scope (${scopedItemsToGenerate.length})`}
                                     </span>
                                 </>
                             )}
@@ -1060,31 +999,35 @@ const SchedulePage: React.FC = () => {
                 </div>
             </div>
 
-            {/* 1. Manual Entry */}
-            <div className="bg-white/60 dark:bg-zinc-900/60 rounded-[1.5rem] sm:rounded-[2.5rem] border border-amazio-primary/5 dark:border-white/5 p-4 sm:p-8 shadow-glass-light dark:shadow-2xl">
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
-                    <SectionTitle title="1. Manual Entry & Scope Filters" icon={Layers} accentColor="emerald" />
-                    <div className="flex items-center gap-2">
-                        <span className="text-[9px] font-black uppercase tracking-wider text-zinc-400">Type Scope:</span>
-                        <div className="inline-flex bg-zinc-100 dark:bg-zinc-800 p-0.5 rounded-xl border border-zinc-200 dark:border-zinc-700">
-                            <button 
+            {/* 1. QUICK EVENT DISPATCH & SCOPE FILTER */}
+            <div className="bg-white dark:bg-[#141416] rounded-2xl border border-[#EAE4DD] dark:border-zinc-800 p-5 sm:p-6 shadow-soft-card">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-4 mb-5 border-b border-[#F2EDE7] dark:border-zinc-800">
+                    <div>
+                        <SectionTitle title="1. Manual Entry & Scope Filters" icon={Layers} accentColor="emerald" />
+                        <p className="text-xs text-[#6B645E] dark:text-zinc-400 mt-1">Filter events by zone or stage type and add slots manually.</p>
+                    </div>
+
+                    <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-semibold text-[#6B645E] dark:text-zinc-400">Scope:</span>
+                        <div className="inline-flex bg-[#FAF6F2] dark:bg-zinc-900 p-1 rounded-full border border-[#E5DFD8] dark:border-zinc-800">
+                            <button
                                 type="button"
-                                onClick={() => setManualEntry(prev => ({ ...prev, performanceType: 'ALL', itemId: '' }))}
-                                className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all ${manualEntry.performanceType === 'ALL' ? 'bg-white dark:bg-zinc-900 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'}`}
+                                onClick={() => setNewEvent(prev => ({ ...prev, performanceType: 'ALL', itemId: '' }))}
+                                className={`px-3 py-1 rounded-full text-xs font-semibold transition-all whitespace-nowrap ${newEvent.performanceType === 'ALL' ? 'bg-white dark:bg-zinc-800 text-[#385596] dark:text-blue-300 shadow-xs' : 'text-[#6B645E] dark:text-zinc-400 hover:text-[#1C1917] dark:hover:text-zinc-200'}`}
                             >
                                 All
                             </button>
-                            <button 
+                            <button
                                 type="button"
-                                onClick={() => setManualEntry(prev => ({ ...prev, performanceType: PerformanceType.ON_STAGE, itemId: '' }))}
-                                className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all ${manualEntry.performanceType === PerformanceType.ON_STAGE ? 'bg-white dark:bg-zinc-900 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'}`}
+                                onClick={() => setNewEvent(prev => ({ ...prev, performanceType: PerformanceType.ON_STAGE, itemId: '' }))}
+                                className={`px-3 py-1 rounded-full text-xs font-semibold transition-all whitespace-nowrap ${newEvent.performanceType === PerformanceType.ON_STAGE ? 'bg-white dark:bg-zinc-800 text-[#385596] dark:text-blue-300 shadow-xs' : 'text-[#6B645E] dark:text-zinc-400 hover:text-[#1C1917] dark:hover:text-zinc-200'}`}
                             >
                                 On Stage
                             </button>
-                            <button 
+                            <button
                                 type="button"
-                                onClick={() => setManualEntry(prev => ({ ...prev, performanceType: PerformanceType.OFF_STAGE, itemId: '' }))}
-                                className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all ${manualEntry.performanceType === PerformanceType.OFF_STAGE ? 'bg-white dark:bg-zinc-900 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'}`}
+                                onClick={() => setNewEvent(prev => ({ ...prev, performanceType: PerformanceType.OFF_STAGE, itemId: '' }))}
+                                className={`px-3 py-1 rounded-full text-xs font-semibold transition-all whitespace-nowrap ${newEvent.performanceType === PerformanceType.OFF_STAGE ? 'bg-white dark:bg-zinc-800 text-[#385596] dark:text-blue-300 shadow-xs' : 'text-[#6B645E] dark:text-zinc-400 hover:text-[#1C1917] dark:hover:text-zinc-200'}`}
                             >
                                 Off Stage
                             </button>
@@ -1092,157 +1035,194 @@ const SchedulePage: React.FC = () => {
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 sm:gap-4 items-end">
-                    <div className="lg:col-span-1">
-                        <label className={labelClass}>Category / Zone</label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
+                    <div className="lg:col-span-4">
+                        <label className={labelCls}>Category / Zone</label>
                         <div className="relative">
-                            <select value={manualEntry.categoryId} onChange={e => setManualEntry({ ...manualEntry, categoryId: e.target.value, itemId: '' })} className={selectClasses}>
+                            <select
+                                value={newEvent.categoryId}
+                                onChange={e => setNewEvent({ ...newEvent, categoryId: e.target.value, itemId: '' })}
+                                className={selectCls}
+                            >
                                 <option value="">All Categories / Zones</option>
                                 {(state.categories || []).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                             </select>
-                            <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400 pointer-events-none" />
+                            <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400 pointer-events-none" />
                         </div>
                     </div>
 
-                    <div className="lg:col-span-1">
-                        <label className={labelClass}>Stage Performance</label>
+                    <div className="lg:col-span-3">
+                        <label className={labelCls}>Stage Performance</label>
                         <div className="relative">
-                            <select 
-                                value={manualEntry.performanceType} 
-                                onChange={e => setManualEntry({ ...manualEntry, performanceType: e.target.value as any, itemId: '' })} 
-                                className={selectClasses}
+                            <select
+                                value={newEvent.performanceType}
+                                onChange={e => setNewEvent({ ...newEvent, performanceType: e.target.value as any, itemId: '' })}
+                                className={selectCls}
                             >
                                 <option value="ALL">All Types</option>
                                 <option value={PerformanceType.ON_STAGE}>On Stage</option>
                                 <option value={PerformanceType.OFF_STAGE}>Off Stage</option>
                             </select>
-                            <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400 pointer-events-none" />
+                            <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400 pointer-events-none" />
                         </div>
                     </div>
 
-                    <div className="lg:col-span-1">
-                        <div className="flex justify-between items-center mb-1 px-1">
-                            <label className="text-[8px] sm:text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400">Target Item ({manualFilteredItems.length})</label>
-                            <label className="flex items-center gap-1 cursor-pointer">
-                                <input type="checkbox" checked={hideScheduled} onChange={e => setHideScheduled(e.target.checked)} className="rounded border-zinc-300 h-2.5 w-2.5" />
-                                <span className="text-[7px] sm:text-[9px] font-black text-zinc-400 uppercase tracking-wider">Hide</span>
+                    <div className="sm:col-span-2 lg:col-span-5">
+                        <div className="flex justify-between items-center gap-2 mb-1.5">
+                            <label className="text-xs font-semibold text-[#57534E] dark:text-zinc-400">Target Event ({availableItems.length})</label>
+                            <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                                <input
+                                    type="checkbox"
+                                    checked={hideAlreadyScheduled}
+                                    onChange={e => setHideAlreadyScheduled(e.target.checked)}
+                                    className="rounded border-stone-300 h-3.5 w-3.5 accent-[#385596]"
+                                />
+                                <span className="text-xs font-medium text-[#6B645E] dark:text-zinc-400">Hide scheduled</span>
                             </label>
                         </div>
                         <div className="relative">
-                            <select value={manualEntry.itemId} onChange={e => setManualEntry({ ...manualEntry, itemId: e.target.value })} className={selectClasses}>
-                                <option value="">-- Choose Item --</option>
-                                {manualFilteredItems.map(i => (
+                            <select
+                                value={newEvent.itemId}
+                                onChange={e => setNewEvent({ ...newEvent, itemId: e.target.value })}
+                                className={selectCls}
+                            >
+                                <option value="">-- Choose Event --</option>
+                                {availableItems.map(i => (
                                     <option key={i.id} value={i.id}>
-                                        {i.name} ({i.duration || 30}m) ({i.performanceType === PerformanceType.ON_STAGE ? 'On-Stage' : 'Off-Stage'})
+                                        {i.name} ({i.duration || 30}m · {i.performanceType === PerformanceType.ON_STAGE ? 'On-Stage' : 'Off-Stage'})
                                     </option>
                                 ))}
                             </select>
-                            <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400 pointer-events-none" />
+                            <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400 pointer-events-none" />
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 lg:col-span-2">
-                        <div>
-                            <label className={labelClass}>Date</label>
-                            <div className="relative">
-                                <select value={manualEntry.date} onChange={e => setManualEntry({...manualEntry, date: e.target.value})} className={selectClasses}>
-                                    <option value="">Date</option>
-                                    {(state.settings.eventDays || []).map(d => <option key={d} value={d}>{d}</option>)}
-                                </select>
-                                <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400 pointer-events-none" />
-                            </div>
-                        </div>
-                        <div>
-                            <label className={labelClass}>Time</label>
-                            <div className="relative">
-                                <select value={manualEntry.time} onChange={e => setManualEntry({...manualEntry, time: e.target.value})} className={selectClasses}>
-                                    <option value="">Time</option>
-                                    {(state.settings.timeSlots || []).map(t => <option key={t} value={t}>{t}</option>)}
-                                </select>
-                                <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400 pointer-events-none" />
-                            </div>
+                    <div className="lg:col-span-4">
+                        <label className={labelCls}>Date</label>
+                        <div className="relative">
+                            <select
+                                value={newEvent.date}
+                                onChange={e => setNewEvent({ ...newEvent, date: e.target.value })}
+                                className={selectCls}
+                            >
+                                <option value="">Select Date</option>
+                                {(state.settings.eventDays || []).map(d => <option key={d} value={d}>{d}</option>)}
+                            </select>
+                            <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400 pointer-events-none" />
                         </div>
                     </div>
 
-                    <div className="flex gap-2">
-                        <div className="flex-grow">
-                            <label className={labelClass}>Stage / Venue</label>
-                            <div className="relative">
-                                <select value={manualEntry.stage} onChange={e => setManualEntry({...manualEntry, stage: e.target.value})} className={selectClasses}>
-                                    <option value="">Stage</option>
-                                    {(state.settings.stages || []).map(s => <option key={s} value={s}>{s}</option>)}
-                                </select>
-                                <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400 pointer-events-none" />
-                            </div>
+                    <div className="lg:col-span-3">
+                        <label className={labelCls}>Time</label>
+                        <div className="relative">
+                            <select
+                                value={newEvent.time}
+                                onChange={e => setNewEvent({ ...newEvent, time: e.target.value })}
+                                className={selectCls}
+                            >
+                                <option value="">Select Time</option>
+                                {(state.settings.timeSlots || []).map(t => <option key={t} value={t}>{t}</option>)}
+                            </select>
+                            <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400 pointer-events-none" />
                         </div>
-                        <button 
-                            onClick={handleManualAdd} 
+                    </div>
+
+                    <div className="lg:col-span-3">
+                        <label className={labelCls}>Stage / Venue</label>
+                        <div className="relative">
+                            <select
+                                value={newEvent.stage}
+                                onChange={e => setNewEvent({ ...newEvent, stage: e.target.value })}
+                                className={selectCls}
+                            >
+                                <option value="">Select Stage</option>
+                                {(state.settings.stages || []).map(s => <option key={s} value={s}>{s}</option>)}
+                            </select>
+                            <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400 pointer-events-none" />
+                        </div>
+                    </div>
+
+                    <div className="sm:col-span-2 lg:col-span-2">
+                        <button
+                            type="button"
+                            onClick={handleManualAdd}
                             title="Add Scheduled Event"
-                            className="h-[36px] sm:h-[48px] px-4 sm:px-5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl sm:rounded-2xl flex items-center justify-center shadow-lg transition-all active:scale-95 shrink-0"
+                            className="w-full h-[42px] px-4 bg-[#385596] hover:bg-[#2E467D] text-white rounded-xl flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold shadow-xs transition-all active:scale-[0.99]"
                         >
-                            <Plus size={20} strokeWidth={3}/>
+                            <Plus size={16} strokeWidth={2.5} />
+                            <span>Add Slot</span>
                         </button>
                     </div>
                 </div>
             </div>
 
-            {/* 2. Scheduled Events with Categorization by Zones and Stages */}
+            {/* 2. SCHEDULED TIMELINE MATRIX WITH CATEGORIZATION TABS */}
             <div className="space-y-6">
-                <div className="bg-white/60 dark:bg-zinc-900/60 rounded-[1.5rem] sm:rounded-[2.5rem] border border-amazio-primary/5 dark:border-white/5 p-4 sm:p-6 shadow-glass-light dark:shadow-2xl">
-                    <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+                <div className="bg-white dark:bg-[#141416] rounded-2xl border border-[#EAE4DD] dark:border-zinc-800 p-5 sm:p-6 shadow-soft-card">
+                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
                         <div>
                             <SectionTitle title="2. Scheduled Events Matrix" icon={ClipboardList} accentColor="indigo" />
-                            <p className="text-zinc-500 dark:text-zinc-400 text-xs sm:text-sm font-medium -mt-3">
+                            <p className="text-[#6B645E] dark:text-zinc-400 text-xs sm:text-sm mt-1">
                                 Sequenced timeline of events showing calculated start and end times based on item durations.
                             </p>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full lg:w-auto">
-                            {/* Grouping Mode Switcher */}
-                            <div className="flex items-center bg-zinc-100 dark:bg-zinc-800 p-1 rounded-2xl border border-zinc-200 dark:border-zinc-700 shadow-inner">
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <div className="text-xs font-semibold text-[#44403C] dark:text-zinc-300 px-3 py-1.5 bg-[#FAF6F2] dark:bg-zinc-900 border border-[#EAE4DD] dark:border-zinc-800 rounded-full tabular-nums">
+                                {filteredSchedule.length} Entries
+                            </div>
+
+                            <button
+                                onClick={handleQuickTogglePriority}
+                                className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#FAF8F6] dark:bg-zinc-900 border border-[#E5DFD8] dark:border-zinc-800 rounded-full text-xs font-semibold text-[#44403C] dark:text-zinc-300 hover:border-[#385596] hover:text-[#385596] transition-all whitespace-nowrap"
+                            >
+                                <ArrowRightLeft size={13} strokeWidth={2.2} />
+                                <span>{isTimePrimary ? 'Time First' : 'Date First'}</span>
+                            </button>
+
+                            {(state.schedule || []).length > 0 && (
                                 <button
-                                    onClick={() => setScheduleGrouping('CATEGORY')}
-                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${
-                                        scheduleGrouping === 'CATEGORY' 
-                                            ? 'bg-white dark:bg-zinc-900 text-indigo-600 dark:text-indigo-400 shadow-sm' 
-                                            : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
-                                    }`}
+                                    onClick={() => setShowClearAllModal(true)}
+                                    className="flex items-center gap-1.5 px-3.5 py-1.5 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 rounded-full text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition-all whitespace-nowrap"
+                                >
+                                    <Trash2 size={13} />
+                                    <span>Clear All</span>
+                                </button>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Categorization Toolbar */}
+                    <div className="mt-4 pt-4 border-t border-[#F2EDE7] dark:border-zinc-800 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex flex-wrap items-center gap-1 bg-[#FAF6F2] dark:bg-zinc-900 p-1 rounded-2xl sm:rounded-full border border-[#E5DFD8] dark:border-zinc-800">
+                                <button
+                                    onClick={() => setGroupingMode('CATEGORY')}
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap ${groupingMode === 'CATEGORY' ? 'bg-white dark:bg-zinc-800 text-[#385596] dark:text-blue-300 shadow-xs' : 'text-[#6B645E] dark:text-zinc-400 hover:text-[#1C1917] dark:hover:text-zinc-200'}`}
                                     title="Categorize by Zones / Categories"
                                 >
                                     <FolderTree size={13} />
                                     <span>By Zones</span>
                                 </button>
                                 <button
-                                    onClick={() => setScheduleGrouping('STAGE_TYPE')}
-                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${
-                                        scheduleGrouping === 'STAGE_TYPE' 
-                                            ? 'bg-white dark:bg-zinc-900 text-indigo-600 dark:text-indigo-400 shadow-sm' 
-                                            : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
-                                    }`}
+                                    onClick={() => setGroupingMode('STAGE_TYPE')}
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap ${groupingMode === 'STAGE_TYPE' ? 'bg-white dark:bg-zinc-800 text-[#385596] dark:text-blue-300 shadow-xs' : 'text-[#6B645E] dark:text-zinc-400 hover:text-[#1C1917] dark:hover:text-zinc-200'}`}
                                     title="Categorize by On Stage vs Off Stage"
                                 >
                                     <Split size={13} />
                                     <span>On/Off Stage</span>
                                 </button>
                                 <button
-                                    onClick={() => setScheduleGrouping('STAGE_VENUE')}
-                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${
-                                        scheduleGrouping === 'STAGE_VENUE' 
-                                            ? 'bg-white dark:bg-zinc-900 text-indigo-600 dark:text-indigo-400 shadow-sm' 
-                                            : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
-                                    }`}
+                                    onClick={() => setGroupingMode('STAGE_VENUE')}
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap ${groupingMode === 'STAGE_VENUE' ? 'bg-white dark:bg-zinc-800 text-[#385596] dark:text-blue-300 shadow-xs' : 'text-[#6B645E] dark:text-zinc-400 hover:text-[#1C1917] dark:hover:text-zinc-200'}`}
                                     title="Categorize by Stage Venues"
                                 >
                                     <Building2 size={13} />
                                     <span>By Venue</span>
                                 </button>
                                 <button
-                                    onClick={() => setScheduleGrouping('FLAT')}
-                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${
-                                        scheduleGrouping === 'FLAT' 
-                                            ? 'bg-white dark:bg-zinc-900 text-indigo-600 dark:text-indigo-400 shadow-sm' 
-                                            : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
-                                    }`}
+                                    onClick={() => setGroupingMode('FLAT')}
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap ${groupingMode === 'FLAT' ? 'bg-white dark:bg-zinc-800 text-[#385596] dark:text-blue-300 shadow-xs' : 'text-[#6B645E] dark:text-zinc-400 hover:text-[#1C1917] dark:hover:text-zinc-200'}`}
                                     title="Unified Timeline View"
                                 >
                                     <LayoutGrid size={13} />
@@ -1250,79 +1230,43 @@ const SchedulePage: React.FC = () => {
                                 </button>
                             </div>
 
-                            <button 
-                                onClick={togglePriority}
-                                className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl text-[10px] font-black uppercase tracking-widest text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 transition-all shadow-sm"
-                            >
-                                <ArrowRightLeft size={13} strokeWidth={2.5} />
-                                <span>{isTimePrimary ? 'Time First' : 'Date First'}</span>
-                            </button>
-
-                            {(state.schedule || []).length > 0 && (
-                                <button 
-                                    onClick={() => setShowClearAllModal(true)}
-                                    className="flex items-center gap-1.5 px-3 py-2 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 rounded-xl text-[10px] font-black uppercase tracking-widest text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition-all shadow-sm"
+                            <div className="flex flex-wrap items-center gap-1 bg-[#FAF6F2] dark:bg-zinc-900 p-1 rounded-full border border-[#E5DFD8] dark:border-zinc-800">
+                                <button
+                                    onClick={() => setStageTypeTab('ALL')}
+                                    className={`px-3 py-1 rounded-full text-xs font-semibold transition-all whitespace-nowrap ${stageTypeTab === 'ALL' ? 'bg-white dark:bg-zinc-800 text-[#385596] dark:text-blue-300 shadow-xs' : 'text-[#6B645E] dark:text-zinc-400'}`}
                                 >
-                                    <Trash2 size={13} />
-                                    <span>Clear</span>
+                                    Both Types
                                 </button>
-                            )}
-
-                            <div className="text-[9px] sm:text-[10px] font-black uppercase text-zinc-400 tracking-widest px-2.5 py-1.5 bg-zinc-100 dark:bg-zinc-800 rounded-xl shrink-0">
-                                {processedSchedule.length} Entries
+                                <button
+                                    onClick={() => setStageTypeTab(PerformanceType.ON_STAGE)}
+                                    className={`px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1 transition-all whitespace-nowrap ${stageTypeTab === PerformanceType.ON_STAGE ? 'bg-white dark:bg-zinc-800 text-[#385596] dark:text-blue-300 shadow-xs' : 'text-[#6B645E] dark:text-zinc-400'}`}
+                                >
+                                    <Mic size={11} /> On Stage
+                                </button>
+                                <button
+                                    onClick={() => setStageTypeTab(PerformanceType.OFF_STAGE)}
+                                    className={`px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1 transition-all whitespace-nowrap ${stageTypeTab === PerformanceType.OFF_STAGE ? 'bg-white dark:bg-zinc-800 text-emerald-700 dark:text-emerald-300 shadow-xs' : 'text-[#6B645E] dark:text-zinc-400'}`}
+                                >
+                                    <FileText size={11} /> Off Stage
+                                </button>
                             </div>
                         </div>
-                    </div>
 
-                    {/* Secondary Filter Pills */}
-                    <div className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-zinc-100 dark:border-zinc-800/80">
-                        <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400 flex items-center gap-1">
-                            <Filter size={10} /> Quick Filter:
-                        </span>
-
-                        {/* Stage Performance Filter */}
-                        <div className="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800/60 p-0.5 rounded-lg border border-zinc-200/60 dark:border-zinc-700/60">
-                            <button 
-                                onClick={() => setScheduledTypeFilter('ALL')}
-                                className={`px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${scheduledTypeFilter === 'ALL' ? 'bg-white dark:bg-zinc-900 text-indigo-600 shadow-xs' : 'text-zinc-500'}`}
-                            >
-                                Both Types
-                            </button>
-                            <button 
-                                onClick={() => setScheduledTypeFilter(PerformanceType.ON_STAGE)}
-                                className={`px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider flex items-center gap-1 ${scheduledTypeFilter === PerformanceType.ON_STAGE ? 'bg-white dark:bg-zinc-900 text-blue-600 shadow-xs' : 'text-zinc-500'}`}
-                            >
-                                <Mic size={9} /> On Stage
-                            </button>
-                            <button 
-                                onClick={() => setScheduledTypeFilter(PerformanceType.OFF_STAGE)}
-                                className={`px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider flex items-center gap-1 ${scheduledTypeFilter === PerformanceType.OFF_STAGE ? 'bg-white dark:bg-zinc-900 text-emerald-600 shadow-xs' : 'text-zinc-500'}`}
-                            >
-                                <FileText size={9} /> Off Stage
-                            </button>
-                        </div>
-
-                        {/* Category Filter Pills */}
-                        <div className="flex items-center gap-1 overflow-x-auto max-w-full py-0.5">
-                            <button 
-                                onClick={() => setScheduledCategoryFilter('ALL')}
-                                className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider border transition-all ${
-                                    scheduledCategoryFilter === 'ALL' 
-                                        ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-transparent shadow-xs' 
-                                        : 'bg-white dark:bg-zinc-900 text-zinc-500 border-zinc-200 dark:border-zinc-800'
-                                }`}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-xs font-semibold text-[#78716C] dark:text-zinc-400 flex items-center gap-1 mr-1">
+                                <Filter size={12} /> Zones:
+                            </span>
+                            <button
+                                onClick={() => setSelectedZoneTab('ALL')}
+                                className={`px-3 py-1 rounded-full text-xs font-semibold border transition-all whitespace-nowrap ${selectedZoneTab === 'ALL' ? 'bg-[#385596] text-white border-[#385596] shadow-xs' : 'bg-[#FAF8F6] dark:bg-zinc-900 text-[#57534E] dark:text-zinc-400 border-[#E5DFD8] dark:border-zinc-800 hover:border-[#385596]/40'}`}
                             >
                                 All Zones
                             </button>
                             {(state.categories || []).map(cat => (
                                 <button
                                     key={cat.id}
-                                    onClick={() => setScheduledCategoryFilter(cat.id)}
-                                    className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider border transition-all ${
-                                        scheduledCategoryFilter === cat.id 
-                                            ? 'bg-indigo-600 text-white border-transparent shadow-sm' 
-                                            : 'bg-white dark:bg-zinc-900 text-zinc-500 border-zinc-200 dark:border-zinc-800 hover:border-zinc-300'
-                                    }`}
+                                    onClick={() => setSelectedZoneTab(cat.id)}
+                                    className={`px-3 py-1 rounded-full text-xs font-semibold border transition-all whitespace-nowrap ${selectedZoneTab === cat.id ? 'bg-[#385596] text-white border-[#385596] shadow-xs' : 'bg-[#FAF8F6] dark:bg-zinc-900 text-[#57534E] dark:text-zinc-400 border-[#E5DFD8] dark:border-zinc-800 hover:border-[#385596]/40'}`}
                                 >
                                     {cat.name}
                                 </button>
@@ -1331,165 +1275,163 @@ const SchedulePage: React.FC = () => {
                     </div>
                 </div>
 
-                {/* Grouped View Content */}
-                {processedSchedule.length === 0 ? (
-                    <div className="py-16 text-center rounded-[2rem] border-2 border-dashed border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/20">
-                        <CalendarIcon size={36} className="mx-auto text-zinc-300 dark:text-zinc-700 mb-3" />
-                        <h4 className="text-sm font-black uppercase tracking-widest text-zinc-400">No Scheduled Events In Current View</h4>
-                        <p className="text-xs text-zinc-400 mt-1">Adjust your filters or use the Auto Timeline button to generate events.</p>
+                {/* CATEGORIZED SCHEDULE GRID DISPLAY */}
+                {filteredSchedule.length === 0 ? (
+                    <div className="py-16 text-center rounded-2xl border-2 border-dashed border-[#EAE4DD] dark:border-zinc-800 bg-white/60 dark:bg-zinc-900/30">
+                        <CalendarIcon size={36} className="mx-auto text-stone-300 dark:text-zinc-700 mb-3" />
+                        <h4 className="text-sm font-bold text-[#44403C] dark:text-zinc-300">No Scheduled Events In Current View</h4>
+                        <p className="text-xs text-[#6B645E] dark:text-zinc-400 mt-1">Adjust your filters or use the Auto Timeline button to generate events.</p>
                     </div>
-                ) : scheduleGrouping === 'CATEGORY' ? (
-                    /* 1. Categorized by Zones / Categories */
-                    <div className="space-y-8 animate-in fade-in duration-300">
-                        {scheduleByCategories.map((group) => {
+                ) : groupingMode === 'CATEGORY' ? (
+                    <div className="space-y-6 animate-in fade-in duration-300">
+                        {scheduleGroupedByCategory.map(group => {
                             const catColor = getCategoryColor(group.category?.name || '');
                             return (
-                                <div key={group.category.id} className="bg-white/40 dark:bg-zinc-900/40 rounded-[2rem] border border-zinc-100 dark:border-white/5 p-4 sm:p-8 space-y-4 shadow-sm">
-                                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-zinc-100 dark:border-white/5">
-                                        <div className="flex items-center gap-3">
-                                            <div className="h-4 w-1.5 rounded-full bg-indigo-500"></div>
-                                            <h3 className="text-lg sm:text-xl font-black font-serif text-amazio-primary dark:text-white uppercase tracking-tight">
-                                                {group.category.name}
-                                            </h3>
-                                            <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border ${catColor}`}>
+                                <div key={group.category.id} className="bg-white dark:bg-[#141416] rounded-2xl border border-[#EAE4DD] dark:border-zinc-800 p-5 sm:p-6 space-y-4 shadow-soft-card">
+                                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3.5 border-b border-[#F2EDE7] dark:border-zinc-800">
+                                        <div className="flex items-center flex-wrap gap-2.5">
+                                            <div className="h-4 w-1.5 rounded-full bg-[#385596]"></div>
+                                            <h3 className="text-lg sm:text-xl font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight">{group.category.name}</h3>
+                                            <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${catColor}`}>
                                                 Zone Group
                                             </span>
                                         </div>
-                                        <div className="flex items-center gap-2">
-                                            <span className="px-2.5 py-1 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-[10px] font-bold border border-blue-200 dark:border-blue-900/50 flex items-center gap-1">
-                                                <Mic size={11} /> {group.onStageCount} On Stage
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <span className="px-2.5 py-1 rounded-full bg-[#EEF4FF] dark:bg-blue-950/40 text-[#385596] dark:text-blue-300 text-xs font-semibold border border-[#D4E2F7] dark:border-blue-900/50 flex items-center gap-1">
+                                                <Mic size={12} /> {group.onStageCount} On Stage
                                             </span>
-                                            <span className="px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold border border-emerald-200 dark:border-emerald-900/50 flex items-center gap-1">
-                                                <FileText size={11} /> {group.offStageCount} Off Stage
+                                            <span className="px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-semibold border border-emerald-200 dark:border-emerald-900/50 flex items-center gap-1">
+                                                <FileText size={12} /> {group.offStageCount} Off Stage
                                             </span>
-                                            <span className="px-2.5 py-1 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 text-[10px] font-black">
+                                            <span className="px-2.5 py-1 rounded-full bg-[#FAF6F2] dark:bg-zinc-800 text-[#44403C] dark:text-zinc-300 text-xs font-semibold border border-[#EAE4DD] dark:border-zinc-700">
                                                 {group.events.length} Total
                                             </span>
                                         </div>
                                     </div>
-
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 pt-2">
-                                        {group.events.map(event => renderEventCard(event))}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-1">
+                                        {group.events.map(ev => renderEventCard(ev))}
                                     </div>
                                 </div>
                             );
                         })}
                     </div>
-                ) : scheduleGrouping === 'STAGE_TYPE' ? (
-                    /* 2. Categorized by Stage (On Stage vs Off Stage) */
-                    <div className="space-y-10 animate-in fade-in duration-300">
-                        {/* On Stage Section */}
-                        <div className="bg-blue-500/5 dark:bg-blue-950/20 rounded-[2rem] border border-blue-500/20 p-4 sm:p-8 space-y-4">
-                            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-blue-500/20">
+                ) : groupingMode === 'STAGE_TYPE' ? (
+                    <div className="space-y-8 animate-in fade-in duration-300">
+                        <div className="bg-white dark:bg-[#141416] rounded-2xl border border-[#D4E2F7] dark:border-blue-900/40 p-5 sm:p-6 space-y-4 shadow-soft-card">
+                            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3.5 border-b border-[#F2EDE7] dark:border-zinc-800">
                                 <div className="flex items-center gap-3">
-                                    <div className="p-2.5 bg-blue-500 text-white rounded-2xl shadow-sm">
+                                    <div className="p-2.5 bg-[#385596] text-white rounded-xl shadow-xs">
                                         <Mic size={18} />
                                     </div>
                                     <div>
-                                        <h3 className="text-xl sm:text-2xl font-black font-serif text-blue-900 dark:text-blue-100 uppercase tracking-tight">
-                                            On-Stage Competitions
-                                        </h3>
-                                        <p className="text-xs text-blue-700/70 dark:text-blue-300/70 font-medium">
-                                            Stage presentations, elocutions, dramatics, songs, and main venue items.
-                                        </p>
+                                        <h3 className="text-lg sm:text-xl font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight">On-Stage Competitions</h3>
+                                        <p className="text-xs text-[#6B645E] dark:text-zinc-400">Stage presentations, elocutions, dramatics, songs, and main venue items.</p>
                                     </div>
                                 </div>
-                                <span className="px-3 py-1.5 rounded-xl bg-blue-500 text-white text-xs font-black uppercase tracking-wider shadow-sm">
-                                    {scheduleByStageType.onStage.length} Events
+                                <span className="px-3 py-1 rounded-full bg-[#EEF4FF] dark:bg-[#385596]/30 text-[#385596] dark:text-blue-300 text-xs font-semibold border border-[#D4E2F7] dark:border-blue-800/50 shrink-0">
+                                    {scheduleGroupedByStageType.onStage.length} Events
                                 </span>
                             </div>
-
-                            {scheduleByStageType.onStage.length === 0 ? (
-                                <p className="text-xs text-zinc-400 py-6 text-center italic">No on-stage events scheduled.</p>
+                            {scheduleGroupedByStageType.onStage.length === 0 ? (
+                                <p className="text-xs text-stone-400 py-6 text-center">No on-stage events scheduled.</p>
                             ) : (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 pt-2">
-                                    {scheduleByStageType.onStage.map(event => renderEventCard(event))}
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-1">
+                                    {scheduleGroupedByStageType.onStage.map(ev => renderEventCard(ev))}
                                 </div>
                             )}
                         </div>
 
-                        {/* Off Stage Section */}
-                        <div className="bg-emerald-500/5 dark:bg-emerald-950/20 rounded-[2rem] border border-emerald-500/20 p-4 sm:p-8 space-y-4">
-                            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-emerald-500/20">
+                        <div className="bg-white dark:bg-[#141416] rounded-2xl border border-emerald-200/80 dark:border-emerald-900/40 p-5 sm:p-6 space-y-4 shadow-soft-card">
+                            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3.5 border-b border-[#F2EDE7] dark:border-zinc-800">
                                 <div className="flex items-center gap-3">
-                                    <div className="p-2.5 bg-emerald-500 text-white rounded-2xl shadow-sm">
+                                    <div className="p-2.5 bg-emerald-600 text-white rounded-xl shadow-xs">
                                         <FileText size={18} />
                                     </div>
                                     <div>
-                                        <h3 className="text-xl sm:text-2xl font-black font-serif text-emerald-900 dark:text-emerald-100 uppercase tracking-tight">
-                                            Off-Stage Competitions
-                                        </h3>
-                                        <p className="text-xs text-emerald-700/70 dark:text-emerald-300/70 font-medium">
-                                            Written competitions, arts, calligraphy, and hall assignments.
-                                        </p>
+                                        <h3 className="text-lg sm:text-xl font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight">Off-Stage Competitions</h3>
+                                        <p className="text-xs text-[#6B645E] dark:text-zinc-400">Written competitions, arts, calligraphy, and hall assignments.</p>
                                     </div>
                                 </div>
-                                <span className="px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-black uppercase tracking-wider shadow-sm">
-                                    {scheduleByStageType.offStage.length} Events
+                                <span className="px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-semibold border border-emerald-200 dark:border-emerald-800/50 shrink-0">
+                                    {scheduleGroupedByStageType.offStage.length} Events
                                 </span>
                             </div>
-
-                            {scheduleByStageType.offStage.length === 0 ? (
-                                <p className="text-xs text-zinc-400 py-6 text-center italic">No off-stage events scheduled.</p>
+                            {scheduleGroupedByStageType.offStage.length === 0 ? (
+                                <p className="text-xs text-stone-400 py-6 text-center">No off-stage events scheduled.</p>
                             ) : (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 pt-2">
-                                    {scheduleByStageType.offStage.map(event => renderEventCard(event))}
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-1">
+                                    {scheduleGroupedByStageType.offStage.map(ev => renderEventCard(ev))}
                                 </div>
                             )}
                         </div>
                     </div>
-                ) : scheduleGrouping === 'STAGE_VENUE' ? (
-                    /* 3. Categorized by Stage Venues */
-                    <div className="space-y-8 animate-in fade-in duration-300">
-                        {scheduleByStageVenues.map((group) => {
+                ) : groupingMode === 'STAGE_VENUE' ? (
+                    <div className="space-y-6 animate-in fade-in duration-300">
+                        {scheduleGroupedByVenue.map(group => {
                             const stageColor = getDynamicColor(group.venue);
                             return (
-                                <div key={group.venue} className="bg-white/40 dark:bg-zinc-900/40 rounded-[2rem] border border-zinc-100 dark:border-white/5 p-4 sm:p-8 space-y-4 shadow-sm">
-                                    <div className="flex justify-between items-center pb-3 border-b border-zinc-100 dark:border-white/5">
-                                        <div className="flex items-center gap-2.5">
-                                            <MapPin size={18} style={{ color: stageColor }} />
-                                            <h3 className="text-lg sm:text-xl font-black font-serif text-amazio-primary dark:text-white uppercase tracking-tight">
-                                                {group.venue}
-                                            </h3>
+                                <div key={group.venue} className="bg-white dark:bg-[#141416] rounded-2xl border border-[#EAE4DD] dark:border-zinc-800 p-5 sm:p-6 space-y-4 shadow-soft-card">
+                                    <div className="flex justify-between items-center gap-3 pb-3.5 border-b border-[#F2EDE7] dark:border-zinc-800">
+                                        <div className="flex items-center gap-2.5 min-w-0">
+                                            <MapPin size={18} className="shrink-0" style={{ color: stageColor }} />
+                                            <h3 className="text-lg sm:text-xl font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight truncate">{group.venue}</h3>
                                         </div>
-                                        <span className="px-2.5 py-1 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 text-[10px] font-black">
+                                        <span className="px-3 py-1 rounded-full bg-[#FAF6F2] dark:bg-zinc-800 text-[#44403C] dark:text-zinc-300 text-xs font-semibold border border-[#EAE4DD] dark:border-zinc-700 shrink-0">
                                             {group.events.length} Events
                                         </span>
                                     </div>
-
-                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 pt-2">
-                                        {group.events.map(event => renderEventCard(event))}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-1">
+                                        {group.events.map(ev => renderEventCard(ev))}
                                     </div>
                                 </div>
                             );
                         })}
                     </div>
                 ) : (
-                    /* 4. Unified Flat Timeline */
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 animate-in fade-in duration-300">
-                        {processedSchedule.map(event => renderEventCard(event))}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 animate-in fade-in duration-300">
+                        {filteredSchedule.map(ev => renderEventCard(ev))}
                     </div>
                 )}
             </div>
 
-            {/* 3. Configuration */}
+            {/* 3. INFRASTRUCTURE MATRIX */}
             <div className="bg-white/60 dark:bg-zinc-900/60 rounded-[1.5rem] sm:rounded-[2.5rem] border border-amazio-primary/5 dark:border-white/5 p-4 sm:p-8 shadow-glass-light dark:shadow-2xl">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
                     <SectionTitle title="3. Stage & Timeline Configuration" icon={Settings2} />
-                    <button 
-                        onClick={handleLoadPresets}
+                    <button
+                        onClick={handleLoadRecommendedConfig}
                         className="text-[10px] font-black uppercase tracking-wider text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 flex items-center gap-1"
                     >
                         <RotateCcw size={12} /> Reset to Recommended Defaults
                     </button>
                 </div>
-
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-10 items-start">
-                    <ChipInput label="Competition Days" description="Define the festival dates (e.g. Day 1, Day 2)." values={state.settings.eventDays || []} onChange={(d) => updateSettings({ eventDays: d })} icon={CalendarIcon} colorScheme="indigo" />
-                    <ChipInput label="Stages & Venues" description="Map performance areas (e.g. Main Stage, Hall A)." values={state.settings.stages || []} onChange={(s) => updateSettings({ stages: s })} icon={MapPin} colorScheme="emerald" />
-                    <ChipInput label="Standard Slots / Starting Times" description="Time periods or session starting anchors (e.g. 09:00 AM, 04:00 PM)." values={state.settings.timeSlots || []} onChange={(t) => updateSettings({ timeSlots: t })} icon={Clock} colorScheme="amber" />
+                    <ChipInput
+                        label="Competition Days"
+                        description="Define the festival dates (e.g. Day 1, Day 2)."
+                        values={state.settings.eventDays || []}
+                        onChange={(v) => updateSettings({ eventDays: v })}
+                        icon={CalendarIcon}
+                        colorScheme="indigo"
+                    />
+                    <ChipInput
+                        label="Stages & Venues"
+                        description="Map performance areas (e.g. Main Stage, Hall A)."
+                        values={state.settings.stages || []}
+                        onChange={(v) => updateSettings({ stages: v })}
+                        icon={MapPin}
+                        colorScheme="emerald"
+                    />
+                    <ChipInput
+                        label="Standard Slots / Starting Times"
+                        description="Time periods or session starting anchors (e.g. 09:00 AM, 04:00 PM)."
+                        values={state.settings.timeSlots || []}
+                        onChange={(v) => updateSettings({ timeSlots: v })}
+                        icon={Clock}
+                        colorScheme="amber"
+                    />
                 </div>
-                
+
                 <div className="mt-8 pt-8 border-t border-zinc-100 dark:border-white/5">
                     <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 sm:p-6 bg-zinc-50/50 dark:bg-black/20 rounded-[2rem] border border-zinc-100 dark:border-white/5">
                         <div className="flex items-center gap-4">
@@ -1502,13 +1444,13 @@ const SchedulePage: React.FC = () => {
                             </div>
                         </div>
                         <div className="flex bg-white dark:bg-zinc-900 p-1.5 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-sm shrink-0">
-                            <button 
+                            <button
                                 onClick={() => updateSettings({ scheduleDisplayPriority: 'TIME_FIRST' })}
                                 className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${isTimePrimary ? 'bg-indigo-600 text-white shadow-lg' : 'text-zinc-400 hover:text-zinc-600'}`}
                             >
                                 Time First
                             </button>
-                            <button 
+                            <button
                                 onClick={() => updateSettings({ scheduleDisplayPriority: 'DATE_FIRST' })}
                                 className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${!isTimePrimary ? 'bg-indigo-600 text-white shadow-lg' : 'text-zinc-400 hover:text-zinc-600'}`}
                             >
@@ -1519,7 +1461,6 @@ const SchedulePage: React.FC = () => {
                 </div>
             </div>
 
-            {/* Custom Clear All Schedule Confirmation Modal */}
             {showClearAllModal && (
                 <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
                     <div className="bg-white dark:bg-zinc-900 w-full max-w-md rounded-[2rem] shadow-2xl border border-zinc-200 dark:border-zinc-800 p-6 sm:p-8 space-y-6 animate-in zoom-in-95 duration-200">
@@ -1528,7 +1469,7 @@ const SchedulePage: React.FC = () => {
                                 <ShieldAlert size={28} />
                             </div>
                             <div>
-                                <h3 className="text-lg font-black uppercase tracking-tight text-amazio-primary dark:text-white">Clear Schedule Timeline?</h3>
+                                <h3 className="text-lg font-black uppercase tracking-tight text-amazio-primary dark:text-rose-500">Clear Schedule Timeline?</h3>
                                 <p className="text-xs text-zinc-500">This will remove all {state.schedule?.length || 0} scheduled events.</p>
                             </div>
                         </div>
@@ -1538,13 +1479,13 @@ const SchedulePage: React.FC = () => {
                         </p>
 
                         <div className="flex items-center justify-end gap-3 pt-2">
-                            <button 
+                            <button
                                 onClick={() => setShowClearAllModal(false)}
                                 className="px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
                             >
                                 Cancel
                             </button>
-                            <button 
+                            <button
                                 onClick={handleClearAllSchedule}
                                 className="px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider bg-rose-600 hover:bg-rose-700 text-white shadow-lg shadow-rose-600/20 transition-all active:scale-95"
                             >

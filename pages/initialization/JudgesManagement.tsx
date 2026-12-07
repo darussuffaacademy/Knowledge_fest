@@ -483,10 +483,10 @@ const JudgesManagement: React.FC = () => {
 
     return (
         <div className="space-y-6 md:space-y-10 animate-in fade-in duration-500 pb-24 relative">
-            <div className="hidden md:flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+            <div className="hidden md:flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>
-                    <h2 className="text-5xl font-black font-serif text-amazio-primary dark:text-white tracking-tighter uppercase leading-none">Judges & Assignments</h2>
-                    <p className="text-zinc-500 dark:text-zinc-400 mt-3 font-medium text-lg italic">Adjudicator orchestration terminal.</p>
+                    <h2 className="text-3xl font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight leading-tight">Judges & Assignments</h2>
+                    <p className="text-sm text-[#6B645E] dark:text-zinc-400 mt-1">Adjudicator orchestration terminal.</p>
                 </div>
             </div>
 
@@ -498,7 +498,7 @@ const JudgesManagement: React.FC = () => {
                                 <ShieldCheck size={24} />
                             </div>
                             <div>
-                                <h3 className="text-xl font-black font-serif uppercase tracking-tighter leading-none text-amazio-primary dark:text-white">Coverage Hub</h3>
+                                <h3 className="text-xl font-black font-serif uppercase tracking-tighter leading-none text-amazio-primary dark:text-rose-500">Coverage Hub</h3>
                                 <p className="text-[10px] font-black uppercase text-zinc-400 mt-1.5 tracking-widest">{totalAssignedItemsCount} Items Adjudicated</p>
                             </div>
                          </div>
@@ -605,7 +605,7 @@ const JudgesManagement: React.FC = () => {
                                             </div>
                                         </div>
                                         <div>
-                                            <h3 className="font-black text-lg text-amazio-primary dark:text-white leading-tight truncate">{j.name}</h3>
+                                            <h3 className="font-black text-lg text-amazio-primary dark:text-rose-500 leading-tight truncate">{j.name}</h3>
                                             {j.profession && (
                                                 <p className="text-[10px] font-bold uppercase tracking-widest text-indigo-500/80 mt-1 truncate">{j.profession}</p>
                                             )}

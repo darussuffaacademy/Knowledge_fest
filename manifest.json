@@ -8,7 +8,7 @@
   "display": "standalone",
   "orientation": "portrait-primary",
   "theme_color": "#C21D2E",
-  "background_color": "#C21D2E",
+  "background_color": "#FFFFFF",
   "categories": ["education", "events", "productivity"],
   "icons": [
     {

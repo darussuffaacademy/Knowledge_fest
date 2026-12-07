@@ -65,14 +65,14 @@ const ItemTimerPage: React.FC = () => {
     if (!activeItem) {
         return (
             <div className="h-full flex flex-col p-4 md:p-8 animate-in fade-in duration-500 overflow-y-auto custom-scrollbar pb-24">
-                <div className="mb-10">
-                    <div className="flex items-center gap-3 mb-2">
-                        <div className="p-2 bg-indigo-600 rounded-xl text-white shadow-lg shadow-indigo-500/20">
-                            <Command size={20} />
+                <div className="mb-8">
+                    <div className="flex items-center gap-3 mb-1.5">
+                        <div className="p-2 bg-[#385596] rounded-xl text-white shadow-xs">
+                            <Command size={18} />
                         </div>
-                        <h2 className="text-3xl font-black font-serif uppercase tracking-tighter text-amazio-primary dark:text-white">Timer Control Deck</h2>
+                        <h2 className="text-3xl font-bold font-serif tracking-tight text-amazio-primary dark:text-rose-500">Timer Control Deck</h2>
                     </div>
-                    <p className="text-zinc-500 dark:text-zinc-400 font-medium italic">Initialize stage clock for a registered discipline.</p>
+                    <p className="text-sm text-[#6B645E] dark:text-zinc-400">Initialize stage clock for a registered discipline.</p>
                 </div>
 
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-10">
@@ -86,7 +86,7 @@ const ItemTimerPage: React.FC = () => {
                                 <div className="flex items-center justify-between border-b border-zinc-100 dark:border-white/5 pb-3">
                                     <div className="flex items-center gap-3">
                                         <section.icon size={16} className="text-zinc-400" />
-                                        <h3 className="text-[10px] font-black text-zinc-400 uppercase tracking-[0.2em]">{section.label}</h3>
+                                        <h3 className="text-[10px] font-black text-amazio-primary dark:text-rose-500 uppercase tracking-[0.2em]">{section.label}</h3>
                                     </div>
                                     <span className="text-[10px] font-black text-zinc-300 uppercase">{section.items.length} Entries</span>
                                 </div>

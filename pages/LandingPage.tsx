@@ -1,355 +1,641 @@
-
 import React, { useState, useEffect, useMemo } from 'react';
-import { 
-    Sparkles, ArrowRight, Trophy, Palette, 
-    Monitor, Users, Lock, User, 
-    Sun, Moon, Laptop, Eye, EyeOff, LogOut, AlertCircle,
-    Layers, Calendar, TreePine, Leaf, CheckCircle2, Star, BookOpen, MapPin, LayoutDashboard, Home, Activity
-} from 'lucide-react';
 import { useFirebase } from '../hooks/useFirebase';
-import { Settings } from '../types';
 import { TABS } from '../constants';
+import { Settings } from '../types';
+import {
+  Sun, Moon, Laptop, ArrowLeft, AlertCircle, CheckCircle2, Lock, Eye, EyeOff, LogOut
+} from 'lucide-react';
 import InstallPwaButton from '../components/InstallPwaButton';
+import AmbientBackground from '../components/AmbientBackground';
+import QRScannerModal from '../components/QRScannerModal';
+import { PaintbrushIllustration, EaselIllustration } from '../components/LandingArtwork';
 
-// Added missing LandingPageProps interface
 interface LandingPageProps {
-    theme: 'light' | 'dark' | 'system';
-    toggleTheme: (theme: 'light' | 'dark' | 'system') => void;
-    settings: Settings;
+  theme: 'light' | 'dark' | 'system';
+  toggleTheme: (theme: 'light' | 'dark' | 'system') => void;
+  settings: Settings;
 }
 
-const LandingStatCard: React.FC<{ icon: React.ElementType, title: string, value: string | number, colorClass: string }> = ({ icon: Icon, title, value, colorClass }) => (
-    <div className="relative group p-8 rounded-[3.5rem] bg-white/70 dark:bg-white/5 border border-[#C21D2E]/10 dark:border-white/5 backdrop-blur-xl shadow-xl transition-all duration-500 hover:-translate-y-1 overflow-hidden">
-        <div className={`absolute -right-6 -top-6 w-24 h-24 rounded-full blur-[80px] pointer-events-none opacity-20 dark:opacity-40 transition-colors duration-500 ${colorClass}`}></div>
-        <div className="relative z-10">
-            <div className={`w-14 h-14 bg-[#C21D2E] dark:bg-[#F9B344] text-white dark:text-[#C21D2E] rounded-2xl flex items-center justify-center mb-8 shadow-lg transition-transform group-hover:scale-110`}>
-                <Icon size={28} />
-            </div>
-            <h3 className="text-5xl font-black text-[#C21D2E] dark:text-white mb-1 uppercase tracking-tighter tabular-nums">{value}</h3>
-            <p className="text-[10px] font-black uppercase tracking-widest text-[#12A89D] dark:text-[#F9B344] opacity-60">Total {title}</p>
-        </div>
-    </div>
+const HERO_LINES = ['Explore your', 'Event Here'];
+
+const HERO_SPARKS = [
+  { tx: '-34px', ty: '-36px', color: '#C8192A', size: 7, delay: '40ms' },
+  { tx: '48px', ty: '-42px', color: '#104EA3', size: 6, delay: '90ms' },
+  { tx: '130px', ty: '-38px', color: '#F59E0B', size: 7, delay: '130ms' },
+  { tx: '235px', ty: '-32px', color: '#C8192A', size: 6, delay: '180ms' },
+  { tx: '310px', ty: '-22px', color: '#10B981', size: 7, delay: '220ms' },
+  { tx: '-26px', ty: '28px', color: '#F59E0B', size: 6, delay: '160ms' },
+  { tx: '95px', ty: '44px', color: '#104EA3', size: 7, delay: '260ms' },
+  { tx: '215px', ty: '48px', color: '#C8192A', size: 6, delay: '320ms' },
+  { tx: '305px', ty: '26px', color: '#104EA3', size: 7, delay: '360ms' },
+];
+
+const HeroBurstHeading: React.FC = () => {
+  const [burstKey, setBurstKey] = useState(0);
+  let charIndex = 0;
+
+  return (
+    <h1
+      aria-label="Explore your Event Here"
+      onClick={() => setBurstKey((k) => k + 1)}
+      title="Click to replay burst"
+      className="relative overflow-visible text-5xl sm:text-6xl lg:text-[68px] font-extrabold leading-[0.98] tracking-tight text-[#C8192A] dark:text-rose-500 mb-5 select-none cursor-pointer"
+    >
+      <span className="sr-only">Explore your Event Here</span>
+
+      <span key={`sparks-${burstKey}`} aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-visible">
+        {HERO_SPARKS.map((sp, i) => (
+          <span
+            key={i}
+            className="hero-burst-spark absolute left-8 top-6 rounded-full"
+            style={
+              {
+                width: `${sp.size}px`,
+                height: `${sp.size}px`,
+                backgroundColor: sp.color,
+                '--spark-tx': sp.tx,
+                '--spark-ty': sp.ty,
+                animationDelay: sp.delay,
+              } as React.CSSProperties
+            }
+          />
+        ))}
+      </span>
+
+      <span key={`letters-${burstKey}`} aria-hidden="true" className="block overflow-visible">
+        {HERO_LINES.map((line, lineIdx) => {
+          const words = line.split(' ');
+          return (
+            <span key={lineIdx} className="block overflow-visible">
+              {words.map((word, wIdx) => (
+                <React.Fragment key={wIdx}>
+                  <span className="inline-block whitespace-nowrap overflow-visible">
+                    {word.split('').map((ch, cIdx) => {
+                      const idx = charIndex++;
+                      const rot = (idx % 2 === 0 ? -1 : 1) * ((idx % 3 + 1) * 4);
+                      return (
+                        <span
+                          key={cIdx}
+                          className="hero-burst-char inline-block overflow-visible"
+                          style={
+                            {
+                              '--burst-rot': `${rot}deg`,
+                              animationDelay: `${idx * 28}ms`,
+                            } as React.CSSProperties
+                          }
+                        >
+                          <span className="hero-letter-slot relative inline-block overflow-visible">
+                            <span className="hero-letter-glyph inline-block will-change-transform">{ch}</span>
+                          </span>
+                        </span>
+                      );
+                    })}
+                  </span>
+                  {wIdx < words.length - 1 ? ' ' : null}
+                </React.Fragment>
+              ))}
+            </span>
+          );
+        })}
+      </span>
+
+      <style>{`
+        @keyframes heroBurstPop {
+          0% {
+            opacity: 0;
+            transform: translate3d(0, 16px, 0) scale(0.15) rotate(var(--burst-rot, 0deg));
+          }
+          52% {
+            opacity: 1;
+            transform: translate3d(0, -8px, 0) scale(1.24) rotate(calc(var(--burst-rot, 0deg) * -0.35));
+          }
+          78% {
+            opacity: 1;
+            transform: translate3d(0, 2px, 0) scale(0.95) rotate(calc(var(--burst-rot, 0deg) * 0.12));
+          }
+          100% {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+          }
+        }
+        @keyframes heroBurstSpark {
+          0% {
+            opacity: 0;
+            transform: translate3d(0, 0, 0) scale(0.2);
+          }
+          25% {
+            opacity: 0.95;
+            transform: translate3d(calc(var(--spark-tx) * 0.45), calc(var(--spark-ty) * 0.45), 0) scale(1.15);
+          }
+          100% {
+            opacity: 0;
+            transform: translate3d(var(--spark-tx), var(--spark-ty), 0) scale(0.25);
+          }
+        }
+        .hero-burst-char {
+          animation: heroBurstPop 680ms cubic-bezier(0.22, 1.4, 0.36, 1) both;
+        }
+        .hero-burst-spark {
+          animation: heroBurstSpark 820ms cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        .hero-letter-glyph {
+          transition:
+            transform 260ms cubic-bezier(0.22, 1.45, 0.36, 1),
+            filter 220ms ease;
+          transform-origin: center bottom;
+        }
+        .hero-letter-slot:hover {
+          z-index: 20;
+        }
+        .hero-letter-slot:hover > .hero-letter-glyph {
+          transform: translate3d(0, -12px, 0) scale(1.14);
+          filter: drop-shadow(0 10px 8px rgba(200, 25, 42, 0.24));
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .hero-burst-char,
+          .hero-burst-spark {
+            animation: none !important;
+            opacity: 1 !important;
+            transform: none !important;
+          }
+          .hero-burst-spark {
+            display: none;
+          }
+          .hero-letter-glyph {
+            transition: transform 150ms ease;
+          }
+          .hero-letter-slot:hover > .hero-letter-glyph {
+            transform: translate3d(0, -6px, 0);
+          }
+        }
+      `}</style>
+    </h1>
+  );
+};
+
+const StatBar: React.FC<{ label: string; value: number }> = ({ label, value }) => (
+  <div className="w-full rounded-full bg-[#C8192A] dark:bg-[#C21D2E] py-2.5 sm:py-3 px-6 text-center shadow-xs transition-transform duration-200 hover:scale-[1.005]">
+    <p className="text-xl sm:text-2xl md:text-[26px] font-extrabold text-white tracking-tight leading-tight tabular-nums">
+      {value} Total {label}
+    </p>
+  </div>
 );
 
 const LandingPage: React.FC<LandingPageProps> = ({ theme, toggleTheme, settings }) => {
-    const { login, logout, firebaseUser, currentUser, state } = useFirebase();
-    const [username, setUsername] = useState('');
-    const [password, setPassword] = useState('');
-    const [showPassword, setShowPassword] = useState(false);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
-    const [scrolled, setScrolled] = useState(false);
+  const { login, logout, firebaseUser, currentUser, state, hasPermission } = useFirebase();
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [loginError, setLoginError] = useState('');
+  const [scrolled, setScrolled] = useState(false);
+  const [showQRScanner, setShowQRScanner] = useState(false);
+  const [showLoginView, setShowLoginView] = useState(false);
+  const [pendingNavAfterLogin, setPendingNavAfterLogin] = useState(false);
 
-    useEffect(() => {
-        const handleScroll = () => setScrolled(window.scrollY > 50);
-        window.addEventListener('scroll', handleScroll);
-        return () => window.removeEventListener('scroll', handleScroll);
-    }, []);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    window.addEventListener('scroll', onScroll);
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
-    const isUnassigned = firebaseUser && !currentUser;
+  const isPendingUser = !!(firebaseUser && !currentUser);
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setError('');
-        setLoading(true);
-        try {
-            await login(username, password, true);
-        } catch (err: any) {
-            setError('Authorization failed. Check handle and access key.');
-        } finally {
-            setLoading(false);
-        }
+  useEffect(() => {
+    if (pendingNavAfterLogin && currentUser) {
+      setPendingNavAfterLogin(false);
+      setShowLoginView(false);
+      window.location.hash = encodeURIComponent(TABS.DASHBOARD);
+    }
+  }, [pendingNavAfterLogin, currentUser]);
+
+  const handleLoginSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError('');
+    setIsLoggingIn(true);
+    try {
+      setPendingNavAfterLogin(true);
+      await login(username, password, true);
+    } catch {
+      setPendingNavAfterLogin(false);
+      setLoginError('Authorization failed. Check Operator ID and password.');
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+  const navigateTo = (tab: string) => {
+    window.location.hash = encodeURIComponent(tab);
+  };
+
+  const handleChestDetected = (chest: string) => {
+    setShowQRScanner(false);
+    window.location.hash = `${encodeURIComponent(TABS.PARTICIPANT_PORTAL)}?chest=${encodeURIComponent(chest)}`;
+  };
+
+  const renderThemeIcon = () => {
+    if (theme === 'light') return <Sun size={18} />;
+    if (theme === 'dark') return <Moon size={18} />;
+    return <Laptop size={18} />;
+  };
+
+  const cycleTheme = () => {
+    toggleTheme(theme === 'light' ? 'dark' : theme === 'dark' ? 'system' : 'light');
+  };
+
+  const hp = settings.homePage || {};
+  const badgeText = hp.badgeText !== undefined ? hp.badgeText : 'Being more than a being';
+  const editionText = hp.editionText !== undefined ? hp.editionText : '2026 EDITION';
+  const heroTitle = hp.heroTitle || settings.branding?.eventName || 'AMAZIO';
+  const heroDescription =
+    hp.heroDescription !== undefined
+      ? hp.heroDescription
+      : 'Welcome to the official management terminal for the Art Fest. Explore live results, schedules, and the creative studio through our public channels.';
+  const portalTitle = hp.portalTitle || 'Operator Access';
+  const portalSubtitle = hp.portalSubtitle || `Sign in to manage ${settings.branding?.eventName || 'AMAZIO Knowledge Fest'}.`;
+  const showStats = hp.showStats !== false;
+  const showDashboardBtn = hp.showLiveDashboardBtn !== false;
+  const showProjectorBtn = hp.showLiveProjectorBtn !== false;
+  const showStudioBtn = hp.showCreativeStudioBtn !== false;
+  const customBanner = hp.customHeroBannerUrl;
+
+  const activeTypographyUrl = useMemo(() => {
+    if (customBanner) return customBanner;
+    if (!settings.branding) return null;
+    const isDarkMode =
+      theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    const { typographyUrl, typographyUrlLight, typographyUrlDark } = settings.branding;
+    return isDarkMode ? typographyUrlDark || typographyUrl : typographyUrlLight || typographyUrl;
+  }, [settings.branding, theme, customBanner]);
+
+  const darkTypographyUrl = settings.branding?.typographyUrlDark || null;
+
+  const stats = useMemo(() => {
+    if (!state) return { participants: 0, declared: 0, items: 0, scheduled: 0 };
+    const itemsList = state.items || [];
+    const participantsList = state.participants || [];
+    const scheduleList = state.schedule || [];
+    const resultsList = state.results || [];
+    const itemIds = new Set(itemsList.map((i) => i.id));
+    return {
+      participants: participantsList.length,
+      items: itemsList.length,
+      scheduled: scheduleList.length,
+      declared: resultsList.filter((r) => r.status === 'Declared' && itemIds.has(r.itemId)).length,
     };
+  }, [state]);
 
-    const navigateTo = (tab: string) => {
-        window.location.hash = encodeURIComponent(tab);
-    };
+  const openOperatorAccess = () => {
+    setLoginError('');
+    setShowLoginView(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
-    const getThemeIcon = () => {
-        if (theme === 'light') return <Sun size={18} />;
-        if (theme === 'dark') return <Moon size={18} />;
-        return <Laptop size={18} />;
-    };
-
-    const cycleTheme = () => {
-        if (theme === 'light') toggleTheme('dark');
-        else if (theme === 'dark') toggleTheme('system');
-        else toggleTheme('light');
-    };
-
-    const homeConfig = settings.homePage || {};
-    const badgeText = homeConfig.badgeText !== undefined ? homeConfig.badgeText : 'The Rooted Tree';
-    const editionText = homeConfig.editionText !== undefined ? homeConfig.editionText : '2026 EDITION';
-    const heroTitle = homeConfig.heroTitle || settings.branding?.eventName || 'AMAZIO';
-    const heroQuote = homeConfig.heroQuote !== undefined ? homeConfig.heroQuote : '"Where Art Meets Orchestration"';
-    const heroDescription = homeConfig.heroDescription !== undefined ? homeConfig.heroDescription : 'Welcome to the official management terminal for the Art Fest. Explore live results, schedules, and the creative studio through our public channels.';
-    const portalTitle = homeConfig.portalTitle || 'Operator Access';
-    const portalSubtitle = homeConfig.portalSubtitle || 'Secure Core Authentication';
-    const showStats = homeConfig.showStats !== false;
-    const showLiveDashboardBtn = homeConfig.showLiveDashboardBtn !== false;
-    const showLiveProjectorBtn = homeConfig.showLiveProjectorBtn !== false;
-    const showCreativeStudioBtn = homeConfig.showCreativeStudioBtn !== false;
-    const customHeroBannerUrl = homeConfig.customHeroBannerUrl;
-
-    const logoUrl = useMemo(() => {
-        if (customHeroBannerUrl) return customHeroBannerUrl;
-        if (!settings.branding) return null;
-        const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        const { typographyUrl, typographyUrlLight, typographyUrlDark } = settings.branding;
-        if (isDark) return typographyUrlDark || typographyUrl;
-        return typographyUrlLight || typographyUrl;
-    }, [settings.branding, theme, customHeroBannerUrl]);
-
-    const landingStats = useMemo(() => {
-        if (!state) return { participants: 0, declared: 0, items: 0, scheduled: 0 };
-        const items = state.items || [];
-        const participants = state.participants || [];
-        const schedule = state.schedule || [];
-        const results = state.results || [];
-        const activeItemIds = new Set(items.map(i => i.id));
-        return {
-            participants: participants.length,
-            items: items.length,
-            scheduled: schedule.length,
-            // Filtering out orphaned results
-            declared: results.filter(r => r.status === 'Declared' && activeItemIds.has(r.itemId)).length
-        };
-    }, [state]);
-
+  if (showLoginView || isPendingUser) {
     return (
-        <div className="min-h-screen bg-[#F7F3F0] dark:bg-[#09090b] text-[#C21D2E] dark:text-white selection:bg-[#F9B344] selection:text-[#C21D2E] overflow-x-hidden font-slab transition-colors duration-1000">
-            
-            {/* Consistent Noise Overlay */}
-            <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none opacity-[0.05] dark:opacity-[0.08]">
-                <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] mix-blend-overlay"></div>
+      <div className="relative min-h-screen bg-[#1A1614] text-white flex flex-col px-5 py-6 sm:px-8 font-sans overflow-hidden">
+        <AmbientBackground forceDark />
+
+        <div className="relative z-10">
+          <button
+            type="button"
+            onClick={() => {
+              setShowLoginView(false);
+              setLoginError('');
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/15 bg-white/[0.03] hover:bg-white/[0.08] text-xs font-medium text-zinc-200 transition-all"
+          >
+            <ArrowLeft size={14} />
+            <span>Back to Home</span>
+          </button>
+        </div>
+
+        <div className="relative z-10 flex-1 flex flex-col items-center justify-center py-8">
+          <div className="mb-7 flex items-center justify-center">
+            {darkTypographyUrl ? (
+              <img src={darkTypographyUrl} alt={heroTitle} className="h-10 sm:h-12 w-auto object-contain" />
+            ) : (
+              <div className="flex items-center gap-2.5 text-white">
+                <img src="/icons/pwa-192x192.png" alt={heroTitle} className="w-8 h-8 rounded-lg object-contain" />
+                <div className="text-left leading-none">
+                  <span className="block text-lg font-extrabold tracking-tight uppercase">{heroTitle}</span>
+                  <span className="block text-[9px] font-semibold tracking-[0.26em] text-zinc-400 uppercase mt-0.5">
+                    {editionText}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="w-full max-w-[420px] bg-white dark:bg-[#1E1A18] rounded-[1.75rem] p-7 sm:p-9 shadow-2xl border border-black/5 dark:border-white/10 text-center">
+            <div className="w-12 h-12 rounded-full bg-[#EEF2FA] dark:bg-[#385596]/20 text-[#385596] dark:text-blue-400 flex items-center justify-center mx-auto mb-4">
+              {isPendingUser ? (
+                <AlertCircle size={20} />
+              ) : currentUser ? (
+                <CheckCircle2 size={20} className="text-emerald-600 dark:text-emerald-400" />
+              ) : (
+                <Lock size={20} />
+              )}
             </div>
 
-            {/* Ambient Background Glows */}
-            <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
-                <div className="absolute top-[-10%] left-[-10%] w-[80vw] h-[80vw] bg-[#C21D2E]/10 dark:bg-[#C21D2E]/30 rounded-full blur-[160px] animate-pulse"></div>
-                <div className="absolute bottom-[-10%] right-[-10%] w-[60vw] h-[60vw] bg-[#F9B344]/20 dark:bg-[#F9B344]/10 rounded-full blur-[140px] animate-pulse" style={{ animationDelay: '3s' }}></div>
-            </div>
-
-            <nav className={`fixed top-0 left-0 right-0 z-[100] transition-all duration-700 ${scrolled ? 'bg-[#F7F3F0]/90 dark:bg-[#09090b]/90 backdrop-blur-2xl border-b border-[#C21D2E]/5 dark:border-white/5 py-4' : 'bg-transparent py-10'}`}>
-                <div className="max-w-5xl mx-auto px-6 flex justify-between items-center">
-                    <div className="flex items-center gap-4 cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-                        {logoUrl ? (
-                            <img src={logoUrl} alt={heroTitle} className="h-10 w-auto object-contain transition-all" />
-                        ) : (
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-2xl bg-[#C21D2E] flex items-center justify-center font-slab text-xl font-black shadow-2xl text-white transform rotate-3">
-                                    {heroTitle.charAt(0) || 'A'}
-                                </div>
-                                <span className="text-2xl font-black tracking-tighter uppercase hidden sm:block text-[#C21D2E] dark:text-white">{heroTitle}</span>
-                            </div>
-                        )}
-                    </div>
-                    
-                    <div className="flex items-center gap-4">
-                        <InstallPwaButton className="hidden sm:flex" />
-                        <button 
-                            onClick={cycleTheme}
-                            className="p-3 rounded-full hover:bg-[#C21D2E]/5 dark:hover:bg-white/5 text-[#12A89D] dark:text-zinc-400 transition-all"
-                            title={`Current theme: ${theme}. Click to cycle.`}
-                        >
-                            {getThemeIcon()}
-                        </button>
-                        {currentUser ? (
-                             <button onClick={() => navigateTo(TABS.DASHBOARD)} className="px-8 py-3 bg-[#C21D2E] dark:bg-white text-white dark:text-[#C21D2E] rounded-[1.5rem] text-[10px] font-black uppercase tracking-[0.2em] hover:scale-105 active:scale-95 transition-all shadow-2xl shadow-[#C21D2E]/30 flex items-center gap-2">
-                                <LayoutDashboard size={14} /> Open Console
-                             </button>
-                        ) : (
-                            <a href="#portal" className="px-8 py-3 bg-[#C21D2E] dark:bg-white text-white dark:text-[#C21D2E] rounded-[1.5rem] text-[10px] font-black uppercase tracking-[0.2em] hover:scale-105 active:scale-95 transition-all shadow-2xl shadow-[#C21D2E]/30">
-                                {portalTitle}
-                            </a>
-                        )}
-                    </div>
+            {isPendingUser ? (
+              <>
+                <h2 className="text-xl sm:text-2xl font-bold text-[#1C1917] dark:text-white tracking-tight">
+                  Access Pending
+                </h2>
+                <p className="text-xs text-[#6B645E] dark:text-zinc-400 mt-1.5 mb-7 leading-relaxed">
+                  Registry entry for{' '}
+                  <strong className="text-[#1C1917] dark:text-white">{firebaseUser?.email}</strong> is not yet authorized.
+                </p>
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="w-full py-3.5 rounded-full bg-[#385596] hover:bg-[#2E467D] text-white text-sm font-semibold shadow-xs transition-all flex items-center justify-center gap-2"
+                >
+                  <LogOut size={16} />
+                  <span>Log Out</span>
+                </button>
+              </>
+            ) : currentUser ? (
+              <>
+                <h2 className="text-xl sm:text-2xl font-bold text-[#1C1917] dark:text-white tracking-tight">
+                  Already Signed In
+                </h2>
+                <p className="text-xs text-[#6B645E] dark:text-zinc-400 mt-1.5 mb-7 leading-relaxed">
+                  Active session detected for{' '}
+                  <strong className="text-[#1C1917] dark:text-white">{currentUser.username}</strong>.
+                </p>
+                <div className="flex flex-col gap-3">
+                  <button
+                    type="button"
+                    onClick={() => navigateTo(TABS.DASHBOARD)}
+                    className="w-full py-3.5 rounded-full bg-[#385596] hover:bg-[#2E467D] text-white text-sm font-semibold shadow-xs transition-all"
+                  >
+                    Open Console
+                  </button>
+                  <button
+                    type="button"
+                    onClick={logout}
+                    className="w-full py-2.5 text-xs font-medium text-[#6B645E] hover:text-rose-600 dark:text-zinc-400 dark:hover:text-rose-400 transition-colors"
+                  >
+                    Sign Out &amp; Exit
+                  </button>
                 </div>
-            </nav>
+              </>
+            ) : (
+              <>
+                <h2 className="text-xl sm:text-2xl font-bold text-[#1C1917] dark:text-white tracking-tight">
+                  {portalTitle}
+                </h2>
+                <p className="text-xs text-[#6B645E] dark:text-zinc-400 mt-1.5 mb-7">{portalSubtitle}</p>
 
-            <section className="relative z-10 pt-48 pb-32 px-6">
-                <div className="max-w-5xl mx-auto text-center">
-                    <div className="inline-flex flex-col items-center animate-in fade-in slide-in-from-bottom-6 duration-700">
-                        {badgeText && (
-                            <div className="inline-flex items-center gap-3 px-6 py-2 bg-white/40 dark:bg-[#F9B344]/10 backdrop-blur-md rounded-full border border-[#C21D2E]/10 dark:border-[#F9B344]/20 mb-8 shadow-sm">
-                                <TreePine size={18} className="text-[#C21D2E] dark:text-[#F9B344]" />
-                                <span className="text-[12px] font-black uppercase tracking-with-[0.5em] text-[#C21D2E] dark:text-[#F9B344]">{badgeText}</span>
-                            </div>
-                        )}
-                        
-                        <div className="relative mb-8">
-                            {logoUrl ? (
-                                <img src={logoUrl} 
-                                alt={heroTitle} 
-                                className="h-auto max-h-48 md:max-h-72 w-auto object-contain filter drop-shadow-2xl hover:scale-[1.02] transition-all duration-700 select-none" 
-                                />
-                            ) : (
-                                <h1 className="text-7xl md:text-[14vh] font-black leading-none tracking-tighter uppercase text-[#C21D2E] dark:text-white drop-shadow-xl select-none">
-                                    {heroTitle}
-                                </h1>
-                            )}
-                        </div>
+                <form onSubmit={handleLoginSubmit} className="space-y-4 text-left">
+                  <div>
+                    <label
+                      htmlFor="operator-handle"
+                      className="block text-xs font-semibold text-[#1C1917] dark:text-zinc-200 mb-1.5"
+                    >
+                      Operator ID
+                    </label>
+                    <input
+                      id="operator-handle"
+                      type="text"
+                      placeholder="Enter operator handle"
+                      required
+                      autoComplete="username"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      className="w-full px-4 py-3 rounded-full bg-[#EEF4FF] dark:bg-zinc-900 border border-[#D4E2F7] dark:border-zinc-700 text-sm text-[#1C1917] dark:text-white placeholder:text-[#78716C] outline-none focus:ring-2 focus:ring-[#385596]/30 focus:border-[#385596] transition-all"
+                    />
+                  </div>
 
-                        {editionText && (
-                            <div className="inline-block px-10 py-3 bg-[#F9B344] text-[#C21D2E] rounded-full text-sm font-black uppercase tracking-[0.4em] shadow-lg mb-12">
-                                {editionText}
-                            </div>
-                        )}
+                  <div>
+                    <label
+                      htmlFor="operator-password"
+                      className="block text-xs font-semibold text-[#1C1917] dark:text-zinc-200 mb-1.5"
+                    >
+                      Password
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="operator-password"
+                        type={showPassword ? 'text' : 'password'}
+                        placeholder="Enter password"
+                        required
+                        autoComplete="current-password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="w-full pl-4 pr-11 py-3 rounded-full bg-[#EEF4FF] dark:bg-zinc-900 border border-[#D4E2F7] dark:border-zinc-700 text-sm text-[#1C1917] dark:text-white placeholder:text-[#78716C] outline-none focus:ring-2 focus:ring-[#385596]/30 focus:border-[#385596] transition-all"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6B645E] hover:text-[#1C1917] dark:text-zinc-400 dark:hover:text-white transition-colors"
+                      >
+                        {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                      </button>
                     </div>
-                    
-                    {(heroQuote || heroDescription) && (
-                        <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-300">
-                            {heroQuote && (
-                                <p className="text-[#C21D2E] dark:text-[#F9B344] text-2xl md:text-4xl font-bold italic tracking-tight leading-snug">
-                                    {heroQuote}
-                                </p>
-                            )}
-                            {heroDescription && (
-                                <p className="text-[#12A89D] dark:text-[#F9B344] text-base md:text-lg font-normal max-w-2xl mx-auto leading-relaxed opacity-80 font-sans">
-                                    {heroDescription}
-                                </p>
-                            )}
-                        </div>
-                    )}
+                  </div>
 
-                    {(showLiveDashboardBtn || showLiveProjectorBtn || showCreativeStudioBtn) && (
-                        <div className="flex flex-wrap justify-center gap-4 mt-16 animate-in fade-in slide-in-from-bottom-12 duration-1000 delay-500">
-                            <InstallPwaButton variant="hero" />
-                            {showLiveDashboardBtn && (
-                                <button 
-                                    onClick={() => navigateTo(TABS.DASHBOARD)} 
-                                    className="px-10 py-6 bg-[#C21D2E] dark:bg-[#F9B344] text-white dark:text-[#C21D2E] rounded-[2.5rem] font-black uppercase tracking-[0.3em] text-xs flex items-center gap-4 hover:scale-105 active:scale-95 transition-all shadow-2xl shadow-[#C21D2E]/40 dark:shadow-[#F9B344]/30"
-                                >
-                                    <LayoutDashboard size={20} /> Live Dashboard
-                                </button>
-                            )}
-                            {showLiveProjectorBtn && (
-                                <button 
-                                    onClick={() => navigateTo(TABS.PROJECTOR)} 
-                                    className="px-10 py-6 bg-indigo-600 text-white rounded-[2.5rem] font-black uppercase tracking-[0.3em] text-xs flex items-center gap-4 hover:scale-105 active:scale-95 transition-all shadow-2xl shadow-indigo-600/30"
-                                >
-                                    <Monitor size={20} /> Live Projector
-                                </button>
-                            )}
-                            {showCreativeStudioBtn && (
-                                <button 
-                                    onClick={() => navigateTo(TABS.CREATIVE_STUDIO)} 
-                                    className="px-10 py-6 bg-white/40 dark:bg-white/5 border-2 border-[#C21D2E]/10 dark:border-[#F9B344]/20 text-[#C21D2E] dark:text-white rounded-[2.5rem] font-black uppercase tracking-[0.3em] text-xs hover:bg-white dark:hover:bg-white/10 transition-all backdrop-blur-xl flex items-center gap-4"
-                                >
-                                    <Palette size={20} /> Creative Studio
-                                </button>
-                            )}
-                        </div>
-                    )}
-                </div>
-            </section>
+                  {loginError && (
+                    <p className="text-xs font-medium text-rose-600 dark:text-rose-400 pt-1">{loginError}</p>
+                  )}
 
-            {showStats && (
-                <section className="relative z-10 max-w-5xl mx-auto px-6 py-32 border-t border-[#C21D2E]/5 dark:border-white/5">
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-                        <LandingStatCard icon={Users} title="Delegates" value={landingStats.participants} colorClass="bg-emerald-500" />
-                        <LandingStatCard icon={Trophy} title="Declared" value={landingStats.declared} colorClass="bg-rose-500" />
-                        <LandingStatCard icon={BookOpen} title="Events" value={landingStats.items} colorClass="bg-amber-500" />
-                        <LandingStatCard icon={Calendar} title="Scheduled" value={landingStats.scheduled} colorClass="bg-indigo-500" />
-                    </div>
-                </section>
+                  <button
+                    type="submit"
+                    disabled={isLoggingIn}
+                    className="w-full py-3.5 mt-2 rounded-full bg-[#385596] hover:bg-[#2E467D] text-white text-sm font-semibold shadow-xs transition-all active:scale-[0.99] disabled:opacity-60"
+                  >
+                    {isLoggingIn ? 'Signing in...' : 'Login'}
+                  </button>
+                </form>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative min-h-screen flex flex-col bg-[#F7F4F0] dark:bg-[#09090b] text-[#1C1917] dark:text-white selection:bg-[#C8192A]/15 selection:text-[#C8192A] overflow-x-hidden font-sans transition-colors duration-300">
+      <AmbientBackground />
+
+      <div className="hidden md:block absolute left-0 top-[360px] lg:top-[270px] xl:top-[195px] w-28 lg:w-44 xl:w-64 2xl:w-72 z-20 pointer-events-none">
+        <PaintbrushIllustration className="pointer-events-auto" />
+      </div>
+
+      {showQRScanner && <QRScannerModal onClose={() => setShowQRScanner(false)} onChestDetected={handleChestDetected} />}
+
+      <nav
+        className={`fixed top-0 left-0 right-0 z-[100] transition-all duration-300 ${
+          scrolled
+            ? 'bg-[#F7F4F0]/90 dark:bg-[#09090b]/90 backdrop-blur-md border-b border-[#EAE4DD] dark:border-zinc-800 py-3.5'
+            : 'bg-transparent py-5'
+        }`}
+      >
+        <div className="w-full px-6 sm:px-10 lg:px-16 flex justify-between items-center">
+          <div className="flex items-center gap-3 cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+            {activeTypographyUrl ? (
+              <img src={activeTypographyUrl} alt={heroTitle} className="h-9 sm:h-10 w-auto object-contain" />
+            ) : (
+              <div className="flex items-center gap-2.5">
+                <img src="/icons/pwa-192x192.png" alt={heroTitle} className="w-9 h-9 rounded-lg object-contain" />
+                <span className="text-lg font-extrabold tracking-tight uppercase text-[#C8192A] dark:text-white">
+                  {heroTitle}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <InstallPwaButton className="flex" />
+            <button
+              type="button"
+              onClick={cycleTheme}
+              className="p-2.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[#1C1917] dark:text-zinc-300 transition-colors"
+              title={`Current theme: ${theme}. Click to cycle.`}
+            >
+              {renderThemeIcon()}
+            </button>
+            {currentUser ? (
+              <button
+                type="button"
+                onClick={() => navigateTo(TABS.DASHBOARD)}
+                className="px-4 sm:px-6 py-2.5 bg-[#104EA3] hover:bg-[#0D418A] dark:bg-[#385596] dark:hover:bg-[#2E467D] text-white rounded-full text-xs sm:text-sm font-bold uppercase tracking-wider transition-all active:scale-95 shadow-xs whitespace-nowrap"
+              >
+                Open Console
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={openOperatorAccess}
+                className="px-4 sm:px-6 py-2.5 bg-[#104EA3] hover:bg-[#0D418A] dark:bg-[#385596] dark:hover:bg-[#2E467D] text-white rounded-full text-xs sm:text-sm font-bold uppercase tracking-wider transition-all active:scale-95 shadow-xs whitespace-nowrap"
+              >
+                {portalTitle}
+              </button>
+            )}
+          </div>
+        </div>
+      </nav>
+
+      <section className="relative z-10 w-full pt-28 sm:pt-32 pb-8 sm:pb-12 px-6 sm:px-10">
+        <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-center gap-10 md:gap-14">
+          <div className="w-full md:flex-1 max-w-[540px] text-left">
+            {badgeText && (
+              <p className="text-sm sm:text-base font-bold text-[#1C1917] dark:text-zinc-200 mb-2.5">{badgeText}</p>
+            )}
+            <HeroBurstHeading />
+            {heroDescription && (
+              <p className="text-xs sm:text-[13.5px] text-[#292524] dark:text-zinc-300 leading-relaxed max-w-[490px] mb-7">
+                {heroDescription}
+              </p>
             )}
 
-            <section id="portal" className="relative z-10 max-w-5xl mx-auto px-6 py-48 text-center flex flex-col items-center">
-                <div className="max-w-md w-full">
-                    <div className="mb-16">
-                        <div className="w-16 h-1 bg-[#F9B344] mx-auto mb-6 rounded-full"></div>
-                        <h2 className="text-5xl font-black uppercase tracking-tighter mb-4 text-[#C21D2E] dark:text-white">{portalTitle}</h2>
-                        <p className="text-[#12A89D] dark:text-[#F9B344] font-bold uppercase tracking-[0.3em] text-[10px]">{portalSubtitle}</p>
-                    </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-5 sm:gap-x-7 gap-y-4 max-w-[520px]">
+              {showDashboardBtn && (
+                <button
+                  type="button"
+                  onClick={() => navigateTo(TABS.DASHBOARD)}
+                  className="w-full px-4 py-2.5 rounded-full bg-[#104EA3] hover:bg-[#0D418A] dark:bg-[#385596] dark:hover:bg-[#2E467D] text-white text-xs font-medium text-center transition-all active:scale-95 shadow-xs whitespace-nowrap"
+                >
+                  Live Dashboard
+                </button>
+              )}
+              {showProjectorBtn && (
+                <button
+                  type="button"
+                  onClick={() => navigateTo(TABS.PROJECTOR)}
+                  className="w-full px-4 py-2.5 rounded-full bg-[#104EA3] hover:bg-[#0D418A] dark:bg-[#385596] dark:hover:bg-[#2E467D] text-white text-xs font-medium text-center transition-all active:scale-95 shadow-xs whitespace-nowrap"
+                >
+                  Live Projector
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowQRScanner(true)}
+                className="w-full px-4 py-2.5 rounded-full bg-[#104EA3] hover:bg-[#0D418A] dark:bg-[#385596] dark:hover:bg-[#2E467D] text-white text-xs font-medium text-center transition-all active:scale-95 shadow-xs whitespace-nowrap"
+              >
+                Participant Portal
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (hasPermission(TABS.SCHEDULE)) {
+                    navigateTo(TABS.SCHEDULE);
+                  } else {
+                    openOperatorAccess();
+                  }
+                }}
+                className="w-full px-4 py-2.5 rounded-full bg-[#104EA3] hover:bg-[#0D418A] dark:bg-[#385596] dark:hover:bg-[#2E467D] text-white text-xs font-medium text-center transition-all active:scale-95 shadow-xs whitespace-nowrap"
+              >
+                Schedule
+              </button>
+              {showStudioBtn && (
+                <button
+                  type="button"
+                  onClick={() => navigateTo(TABS.CREATIVE_STUDIO)}
+                  className="w-full px-4 py-2.5 rounded-full bg-[#104EA3] hover:bg-[#0D418A] dark:bg-[#385596] dark:hover:bg-[#2E467D] text-white text-xs font-medium text-center transition-all active:scale-95 shadow-xs whitespace-nowrap"
+                >
+                  Studio
+                </button>
+              )}
+            </div>
+          </div>
 
-                    {isUnassigned ? (
-                        <div className="p-12 rounded-[3.5rem] bg-white/80 dark:bg-white/5 border border-[#C21D2E]/10 dark:border-white/10 backdrop-blur-3xl shadow-2xl">
-                             <AlertCircle size={56} className="mx-auto mb-8 text-amber-600" />
-                             <h3 className="text-2xl font-black mb-4 text-[#C21D2E] dark:text-white uppercase tracking-tight">Access Pending</h3>
-                             <p className="text-[#12A89D] dark:text-[#F9B344] text-sm mb-10 leading-relaxed font-medium">
-                                Registry entry for <strong className="text-[#C21D2E] dark:text-white">{firebaseUser?.email}</strong> is not yet authorized.
-                             </p>
-                             <button onClick={logout} className="w-full py-5 bg-[#C21D2E] dark:bg-white text-white dark:text-[#C21D2E] rounded-[1.5rem] font-black uppercase text-[10px] tracking-widest shadow-xl transition-all">
-                                <LogOut size={18} className="inline mr-2" /> Log Out
-                             </button>
-                        </div>
-                    ) : currentUser ? (
-                        <div className="p-12 rounded-[3.5rem] bg-white/80 dark:bg-white/5 border border-[#C21D2E]/10 dark:border-white/10 backdrop-blur-3xl shadow-2xl">
-                             <CheckCircle2 size={56} className="mx-auto mb-8 text-[#00A652]" />
-                             <h3 className="text-2xl font-black mb-4 text-[#C21D2E] dark:text-white uppercase tracking-tight">Already Signed In</h3>
-                             <p className="text-[#12A89D] dark:text-[#F9B344] text-sm mb-10 leading-relaxed font-medium">
-                                Active session detected for <strong className="text-[#C21D2E] dark:text-white">{currentUser.username}</strong>.
-                             </p>
-                             <div className="flex flex-col gap-3">
-                                <button onClick={() => navigateTo(TABS.DASHBOARD)} className="w-full py-5 bg-[#C21D2E] dark:bg-[#F9B344] text-white dark:text-[#C21D2E] rounded-[1.5rem] font-black uppercase text-[10px] tracking-widest shadow-xl transition-all">
-                                    Continue to Console
-                                </button>
-                                <button onClick={logout} className="w-full py-5 text-zinc-400 hover:text-rose-500 font-black uppercase text-[9px] tracking-widest transition-all">
-                                    Sign Out & Exit
-                                </button>
-                             </div>
-                        </div>
-                    ) : (
-                        <form onSubmit={handleSubmit} className="p-12 rounded-[3.5rem] bg-white/80 dark:bg-white/5 border border-[#C21D2E]/10 dark:border-white/10 backdrop-blur-3xl shadow-2xl">
-                            <div className="space-y-5">
-                                <div className="relative">
-                                    <User className="absolute left-5 top-1/2 -translate-y-1/2 text-[#12A89D] opacity-50" size={20} />
-                                    <input 
-                                        type="text" 
-                                        placeholder="Operator Handle" 
-                                        required 
-                                        value={username}
-                                        onChange={e => setUsername(e.target.value)}
-                                        className="w-full pl-14 pr-6 py-5 rounded-[2rem] bg-zinc-50 dark:bg-white/5 border border-zinc-200 dark:border-zinc-800 outline-none transition-all font-bold text-sm text-[#C21D2E] dark:text-white focus:ring-2 focus:ring-[#F9B344]/20 shadow-inner"
-                                    />
-                                </div>
-                                <div className="relative">
-                                    <Lock className="absolute left-5 top-1/2 -translate-y-1/2 text-[#12A89D] opacity-50" size={20} />
-                                    <input 
-                                        type={showPassword ? "text" : "password"} 
-                                        placeholder="Access Key" 
-                                        required 
-                                        value={password}
-                                        onChange={e => setPassword(e.target.value)}
-                                        className="w-full pl-14 pr-14 py-5 rounded-[2rem] bg-zinc-50 dark:bg-white/5 border border-zinc-200 dark:border-zinc-800 outline-none transition-all font-bold text-sm text-[#C21D2E] dark:text-white focus:ring-2 focus:ring-[#F9B344]/20 shadow-inner"
-                                    />
-                                    <button 
-                                        type="button" 
-                                        onClick={() => setShowPassword(!showPassword)}
-                                        className="absolute right-5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-[#C21D2E] dark:hover:text-white transition-colors"
-                                    >
-                                        {showPassword ? <EyeOff size={20}/> : <Eye size={20}/>}
-                                    </button>
-                                </div>
-                            </div>
-
-                            {error && <div className="mt-6 text-rose-600 dark:text-rose-400 text-[10px] font-black uppercase tracking-widest animate-pulse">{error}</div>}
-
-                            <button 
-                                type="submit" 
-                                disabled={loading}
-                                className="w-full py-6 bg-[#C21D2E] dark:bg-[#F9B344] text-white dark:text-[#C21D2E] rounded-[1.5rem] font-black uppercase tracking-[0.4em] text-[10px] shadow-2xl mt-10 active:scale-95 transition-all shadow-[#C21D2E]/30 dark:shadow-[#F9B344]/20"
-                            >
-                                {loading ? 'Authorizing...' : 'Enter System'}
-                            </button>
-                            
-                            <p className="mt-8 text-[9px] font-black text-[#12A89D] dark:text-zinc-600 uppercase tracking-[0.5em]">
-                                V6.2.0 • CORE OPS
-                            </p>
-                        </form>
-                    )}
-                </div>
-            </section>
-
-            <footer className="relative z-10 py-20 border-t border-[#C21D2E]/5 dark:border-white/5">
-                <div className="max-w-5xl mx-auto px-6 text-center">
-                    <p className="text-[#C21D2E] dark:text-white text-lg font-black uppercase tracking-tighter">{heroTitle} {editionText}</p>
-                    <p className="text-[#12A89D] dark:text-[#F9B344] text-[10px] font-black uppercase tracking-[0.4em] mt-2">{badgeText ? `${badgeText} • ` : ''}Art Fest Edition</p>
-                </div>
-            </footer>
+          <div className="w-60 h-60 sm:w-72 sm:h-72 md:w-[300px] md:h-[300px] shrink-0 rounded-[2.25rem] bg-[#F7F6F4] dark:bg-zinc-900 shadow-[0_22px_48px_-10px_rgba(0,0,0,0.22)] border border-black/[0.03] dark:border-white/10 flex items-center justify-center p-6 sm:p-8">
+            {activeTypographyUrl ? (
+              <img src={activeTypographyUrl} alt={heroTitle} className="w-full h-full object-contain select-none" />
+            ) : (
+              <img src="/icons/pwa-512x512.png" alt={heroTitle} className="w-40 h-40 object-contain select-none" />
+            )}
+          </div>
         </div>
-    );
+      </section>
+
+      {showStats && (
+        <section className="relative z-10 w-full max-w-[820px] mx-auto px-6 pt-2 pb-12">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-3.5">
+            <StatBar label="Delegates" value={stats.participants} />
+            <StatBar label="Events" value={stats.items} />
+            <StatBar label="Declared" value={stats.declared} />
+            <StatBar label="Scheduled" value={stats.scheduled} />
+          </div>
+        </section>
+      )}
+
+      <div className="w-44 mx-auto pb-4 md:pb-0 md:mx-0 md:w-52 lg:w-64 xl:w-[270px] md:absolute md:right-16 lg:right-24 xl:right-32 md:bottom-6 lg:bottom-7 z-20 pointer-events-none">
+        <EaselIllustration className="pointer-events-auto" />
+      </div>
+
+      <footer
+        id="portal"
+        className="relative z-10 mt-auto w-full border-t border-[#EAE4DD] dark:border-zinc-800 px-6 sm:px-10 lg:px-16 py-6 sm:py-8"
+      >
+        <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-4">
+          <a
+            href="https://darussuffaacademyonline.web.app"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="relative z-30 text-sm sm:text-base font-medium text-[#6B645E] dark:text-zinc-400 hover:text-[#104EA3] dark:hover:text-blue-400 transition-colors"
+          >
+            Powered by{' '}
+            <span className="font-semibold text-[#1C1917] dark:text-zinc-200 underline decoration-[#104EA3]/40 underline-offset-4">
+              Darusuffa Academy
+            </span>
+          </a>
+          <button
+            type="button"
+            onClick={openOperatorAccess}
+            className="relative z-30 text-lg sm:text-xl font-extrabold text-[#C8192A] dark:text-rose-400 hover:opacity-80 transition-opacity cursor-pointer"
+          >
+            {portalTitle}
+          </button>
+        </div>
+      </footer>
+    </div>
+  );
 };
 
 export default LandingPage;
