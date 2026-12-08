@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { TABS, SIDEBAR_GROUPS } from './constants';
+import { TABS, SIDEBAR_GROUPS, ALL_MANAGER_WORKSPACE_TABS } from './constants';
 import { useFirebase } from './hooks/useFirebase';
 import { UserRole } from './types';
 import { Eye, FolderLock, LogOut, ShieldAlert } from 'lucide-react';
@@ -75,7 +75,7 @@ const parseLocationFromUrl = (): { tab: string; chest: string; urlProgrammeId: s
 
 const App: React.FC = () => {
   const {
-    state, currentUser, loading, logout, hasPermission,
+    state, currentUser, loading, logout, hasPermission, hasSettingsSubViewPermission,
     isRootAdmin, isDeactivatedUser, isReadOnlyPreview, exitReadOnlyPreview,
     activeProgrammeId, activeProgramme, switchProgramme,
     dataEntryView, setDataEntryView,
@@ -214,11 +214,17 @@ const App: React.FC = () => {
     return () => window.removeEventListener('resize', handleResize);
   }, [isSidebarExpanded]);
 
+  const getFallbackTab = useCallback(() => {
+    return ALL_MANAGER_WORKSPACE_TABS.find(t => hasPermission(t)) || TABS.LANDING;
+  }, [hasPermission]);
+
   useEffect(() => {
-    if (currentUser && activeTab !== TABS.LANDING && !isAdminConsoleActive && !hasPermission(activeTab)) {
-      setActiveTab(TABS.DASHBOARD);
+    if (!loading && currentUser && activeTab !== TABS.LANDING && !isAdminConsoleActive && !hasPermission(activeTab)) {
+      const fallback = getFallbackTab();
+      setActiveTab(fallback);
+      window.location.hash = encodeURIComponent(fallback);
     }
-  }, [currentUser, activeTab, hasPermission, isAdminConsoleActive]);
+  }, [loading, currentUser, activeTab, hasPermission, isAdminConsoleActive, getFallbackTab]);
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -236,22 +242,24 @@ const App: React.FC = () => {
       if (hasPermission(tab) || (isRootAdmin && !isReadOnlyPreview)) {
         setActiveTab(tab);
       } else {
-        setActiveTab(currentUser ? TABS.DASHBOARD : TABS.LANDING);
+        const fallback = currentUser ? getFallbackTab() : TABS.LANDING;
+        setActiveTab(fallback);
+        window.location.hash = encodeURIComponent(fallback);
       }
     };
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
-  }, [hasPermission, currentUser, isRootAdmin, isReadOnlyPreview, activeProgrammeId, switchProgramme]);
+  }, [hasPermission, currentUser, isRootAdmin, isReadOnlyPreview, activeProgrammeId, switchProgramme, getFallbackTab]);
 
   const handleSetActiveTab = useCallback((tab: string) => {
-    if (hasPermission(tab) || tab === TABS.LANDING) {
+    if (isAdminConsoleActive || hasPermission(tab) || tab === TABS.LANDING) {
       setActiveTab(tab);
       window.location.hash = encodeURIComponent(tab);
       if (isMobile) {
         setIsSidebarExpanded(false);
       }
     }
-  }, [hasPermission, isMobile]);
+  }, [isAdminConsoleActive, hasPermission, isMobile]);
 
   const navigateSubView = useCallback((direction: 'next' | 'prev') => {
     const delta = direction === 'next' ? 1 : -1;
@@ -287,13 +295,16 @@ const App: React.FC = () => {
         break;
       }
       case TABS.GENERAL_SETTINGS: {
-        const views = ['details', 'display', 'users', 'instructions', 'data'];
-        const idx = views.indexOf(settingsSubView);
+        const views = ['details', 'display', 'users', 'instructions', 'data'].filter(v =>
+          hasSettingsSubViewPermission(v)
+        );
+        if (views.length === 0) break;
+        const idx = Math.max(0, views.indexOf(settingsSubView));
         setSettingsSubView(views[(idx + delta + views.length) % views.length]);
         break;
       }
     }
-  }, [activeTab, dataEntryView, itemsSubView, teamsSubView, gradeSubView, judgesSubView, settingsSubView, setDataEntryView, setItemsSubView, setTeamsSubView, setGradeSubView, setJudgesSubView, setSettingsSubView]);
+  }, [activeTab, dataEntryView, itemsSubView, teamsSubView, gradeSubView, judgesSubView, settingsSubView, setDataEntryView, setItemsSubView, setTeamsSubView, setGradeSubView, setJudgesSubView, setSettingsSubView, hasSettingsSubViewPermission]);
 
   const navigateMainTab = useCallback((direction: 'next' | 'prev') => {
     const flatTabs = SIDEBAR_GROUPS.flatMap(g => g.tabs).filter(t => hasPermission(t));

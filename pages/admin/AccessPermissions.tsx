@@ -1,20 +1,21 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check, Copy, Eye, Layers, Plus, Save, Shield, Trash2, X
 } from 'lucide-react';
 import { useFirebase } from '../../hooks/useFirebase';
+import { normalizeManagerPermissions } from '../../store/FirebaseContext';
 import {
   ALL_MANAGER_WORKSPACE_TABS,
   DEFAULT_MANAGER_ACTION_PERMISSIONS,
   MANAGER_PERMISSION_ACTIONS,
   SIDEBAR_GROUPS,
   TAB_DISPLAY_NAMES,
+  TABS,
 } from '../../constants';
 import {
   ManagerActionPermissions,
   ManagerPermissionAction,
   RoleTemplate,
-  UserRole,
 } from '../../types';
 
 const SETTINGS_SUBVIEWS = [
@@ -36,12 +37,17 @@ const AccessPermissions: React.FC = () => {
   } = useFirebase();
 
   const managers = useMemo(
-    () => globalUsers.filter(u => u.username.toLowerCase() !== 'admin' && u.role === UserRole.MANAGER),
+    () =>
+      globalUsers.filter(
+        u =>
+          u.username.trim().toLowerCase() !== 'admin' &&
+          String(u.role || '').trim().toLowerCase() === 'manager'
+      ),
     [globalUsers]
   );
 
   const [selectedManagerId, setSelectedManagerId] = useState<string>(() => managers[0]?.id || '');
-  const [draftPerms, setDraftPerms] = useState<ManagerActionPermissions | null>(null);
+  const [optimisticPerms, setOptimisticPerms] = useState<Record<string, ManagerActionPermissions>>({});
   const [savingManager, setSavingManager] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
@@ -51,31 +57,71 @@ const AccessPermissions: React.FC = () => {
   const [tplName, setTplName] = useState('');
   const [tplDesc, setTplDesc] = useState('');
 
+  useEffect(() => {
+    if ((!selectedManagerId || !managers.some(m => m.id === selectedManagerId)) && managers[0]) {
+      setSelectedManagerId(managers[0].id);
+    }
+  }, [managers, selectedManagerId]);
+
   const selectedManager = useMemo(
     () => managers.find(m => m.id === selectedManagerId) || managers[0] || null,
     [managers, selectedManagerId]
   );
 
   const effectivePerms: ManagerActionPermissions = useMemo(() => {
-    if (draftPerms) return draftPerms;
-    return selectedManager ? getEffectiveManagerPermissions(selectedManager) : DEFAULT_MANAGER_ACTION_PERMISSIONS;
-  }, [draftPerms, selectedManager, getEffectiveManagerPermissions]);
+    if (!selectedManager) return DEFAULT_MANAGER_ACTION_PERMISSIONS;
+    if (optimisticPerms[selectedManager.id]) return optimisticPerms[selectedManager.id];
+    return getEffectiveManagerPermissions(selectedManager);
+  }, [optimisticPerms, selectedManager, getEffectiveManagerPermissions]);
+
+  const commitPermissionUpdate = async (rawNext: ManagerActionPermissions, customNotice?: string) => {
+    if (!selectedManager) return;
+    const normalized = normalizeManagerPermissions(rawNext, effectivePerms);
+    const mgrId = selectedManager.id;
+    const mgrName = selectedManager.username;
+    setOptimisticPerms(prev => ({ ...prev, [mgrId]: normalized }));
+    setSavingManager(true);
+    try {
+      await updateManagerPermissions(mgrId, normalized);
+      setOptimisticPerms(prev => {
+        const next = { ...prev };
+        delete next[mgrId];
+        return next;
+      });
+      setStatusMsg(customNotice || `Saved live permissions for "${mgrName}".`);
+    } catch (err: any) {
+      setOptimisticPerms(prev => {
+        const next = { ...prev };
+        delete next[mgrId];
+        return next;
+      });
+      setStatusMsg(err?.message || 'Failed to update manager permissions.');
+    } finally {
+      setSavingManager(false);
+    }
+  };
 
   const handleSelectManager = (id: string) => {
     setSelectedManagerId(id);
-    const mgr = managers.find(m => m.id === id);
-    setDraftPerms(mgr ? getEffectiveManagerPermissions(mgr) : null);
     setStatusMsg(null);
   };
 
   const toggleAction = (action: ManagerPermissionAction) => {
-    setDraftPerms({
+    const nextEnabled = !effectivePerms.actions[action];
+    const next: ManagerActionPermissions = {
       ...effectivePerms,
       actions: {
         ...effectivePerms.actions,
-        [action]: !effectivePerms.actions[action],
+        [action]: nextEnabled,
       },
-    });
+      ...(action === 'manage' && !nextEnabled
+        ? {
+            allowSettingsAccess: false,
+            visibleTabs: effectivePerms.visibleTabs.filter(t => t !== TABS.GENERAL_SETTINGS),
+          }
+        : {}),
+    };
+    commitPermissionUpdate(next);
   };
 
   const toggleTab = (tab: string) => {
@@ -83,43 +129,77 @@ const AccessPermissions: React.FC = () => {
     const nextTabs = exists
       ? effectivePerms.visibleTabs.filter(t => t !== tab)
       : [...effectivePerms.visibleTabs, tab];
-    setDraftPerms({
+    const next: ManagerActionPermissions = {
       ...effectivePerms,
       visibleTabs: nextTabs,
-    });
+      ...(tab === TABS.GENERAL_SETTINGS
+        ? exists
+          ? { allowSettingsAccess: false }
+          : {
+              allowSettingsAccess: true,
+              actions: { ...effectivePerms.actions, manage: true },
+              allowedSettingsSubViews:
+                effectivePerms.allowedSettingsSubViews.length > 0
+                  ? effectivePerms.allowedSettingsSubViews
+                  : SETTINGS_SUBVIEWS.map(s => s.id),
+            }
+        : {}),
+    };
+    commitPermissionUpdate(next);
+  };
+
+  const toggleSettingsAccess = () => {
+    const enabling = !effectivePerms.allowSettingsAccess;
+    const next: ManagerActionPermissions = {
+      ...effectivePerms,
+      allowSettingsAccess: enabling,
+      actions: {
+        ...effectivePerms.actions,
+        manage: enabling ? true : effectivePerms.actions.manage,
+      },
+      visibleTabs: enabling
+        ? Array.from(new Set([...effectivePerms.visibleTabs, TABS.GENERAL_SETTINGS]))
+        : effectivePerms.visibleTabs.filter(t => t !== TABS.GENERAL_SETTINGS),
+      allowedSettingsSubViews: enabling
+        ? (effectivePerms.allowedSettingsSubViews.length > 0
+            ? effectivePerms.allowedSettingsSubViews
+            : SETTINGS_SUBVIEWS.map(s => s.id))
+        : [],
+    };
+    commitPermissionUpdate(
+      next,
+      enabling
+        ? `Settings access Enabled for "${selectedManager?.username}".`
+        : `Settings access Blocked immediately for "${selectedManager?.username}".`
+    );
   };
 
   const toggleSettingsSubView = (subView: string) => {
     const current = effectivePerms.allowedSettingsSubViews || [];
     const exists = current.includes(subView);
-    const next = exists ? current.filter(s => s !== subView) : [...current, subView];
-    setDraftPerms({
+    const nextSubViews = exists ? current.filter(s => s !== subView) : [...current, subView];
+    commitPermissionUpdate({
       ...effectivePerms,
-      allowedSettingsSubViews: next,
+      allowSettingsAccess: nextSubViews.length > 0 && effectivePerms.actions.manage && effectivePerms.visibleTabs.includes(TABS.GENERAL_SETTINGS),
+      allowedSettingsSubViews: nextSubViews,
     });
   };
 
   const applyTemplate = (tpl: RoleTemplate) => {
-    setDraftPerms({
-      ...tpl.permissions,
-      actions: { ...tpl.permissions.actions },
-      visibleTabs: [...tpl.permissions.visibleTabs],
-      allowedSettingsSubViews: [...(tpl.permissions.allowedSettingsSubViews || [])],
-      templateId: tpl.id,
-    });
-    setStatusMsg(`Applied template "${tpl.name}" to draft. Click Save Manager Permissions to persist.`);
+    commitPermissionUpdate(
+      {
+        ...tpl.permissions,
+        actions: { ...tpl.permissions.actions },
+        visibleTabs: [...tpl.permissions.visibleTabs],
+        allowedSettingsSubViews: [...(tpl.permissions.allowedSettingsSubViews || [])],
+        templateId: tpl.id,
+      },
+      `Applied template "${tpl.name}" live to "${selectedManager?.username}".`
+    );
   };
 
   const handleSaveManagerPerms = async () => {
-    if (!selectedManager) return;
-    setSavingManager(true);
-    try {
-      await updateManagerPermissions(selectedManager.id, effectivePerms);
-      setDraftPerms(null);
-      setStatusMsg(`Saved granular permissions & sidebar layout for "${selectedManager.username}".`);
-    } finally {
-      setSavingManager(false);
-    }
+    await commitPermissionUpdate(effectivePerms);
   };
 
   const openSaveAsTemplateModal = (tpl?: RoleTemplate) => {
@@ -146,6 +226,12 @@ const AccessPermissions: React.FC = () => {
     setStatusMsg(`Saved Role Template "${template.name}".`);
   };
 
+  const isSettingsAllowed =
+    effectivePerms.allowSettingsAccess &&
+    effectivePerms.actions.manage &&
+    effectivePerms.visibleTabs.includes(TABS.GENERAL_SETTINGS) &&
+    (effectivePerms.allowedSettingsSubViews || []).length > 0;
+
   return (
     <div className="space-y-6 pb-20 animate-in fade-in duration-300">
       <div className="rounded-2xl bg-white dark:bg-[#141416] border border-[#EAE4DD] dark:border-zinc-800 p-5 sm:p-6 shadow-soft-card">
@@ -153,7 +239,7 @@ const AccessPermissions: React.FC = () => {
           <div>
             <h2 className="text-xl sm:text-2xl font-bold font-serif text-[#1C1917] dark:text-white">Access & Permissions</h2>
             <p className="text-xs sm:text-sm text-[#6B645E] dark:text-zinc-400 mt-0.5">
-              Define reusable Role Templates, enforce 8-action permissions, toggle sidebar tabs & Settings access, and preview each manager's live navigation.
+              Define reusable Role Templates, enforce 8-action permissions, toggle sidebar tabs & Settings access (changes apply immediately), and preview each manager's live navigation.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -161,14 +247,14 @@ const AccessPermissions: React.FC = () => {
               onClick={() => openSaveAsTemplateModal()}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#EAE4DD] dark:border-zinc-700 bg-[#FAF6F2] dark:bg-zinc-900 text-xs font-semibold hover:bg-[#F2EDE7]"
             >
-              <Plus size={14} /> Save Draft as Template
+              <Plus size={14} /> Save Current as Template
             </button>
             <button
               onClick={handleSaveManagerPerms}
               disabled={!selectedManager || savingManager}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#385596] hover:bg-[#2E467D] text-white text-xs font-semibold disabled:opacity-50"
             >
-              <Save size={14} /> {savingManager ? 'Saving...' : 'Save Manager Permissions'}
+              <Save size={14} /> {savingManager ? 'Syncing...' : 'Sync Permissions'}
             </button>
           </div>
         </div>
@@ -187,7 +273,7 @@ const AccessPermissions: React.FC = () => {
           <h3 className="text-sm font-bold text-[#1C1917] dark:text-white flex items-center gap-2">
             <Layers size={15} className="text-[#385596] dark:text-blue-400" /> Role Templates
           </h3>
-          <span className="text-[11px] text-[#78716C]">Click "Apply" to load a template onto the selected manager</span>
+          <span className="text-[11px] text-[#78716C]">Click "Apply" to enforce a template immediately onto the selected manager</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {roleTemplates.map(tpl => (
@@ -267,14 +353,29 @@ const AccessPermissions: React.FC = () => {
               <div className="flex gap-2 text-[11px]">
                 <button
                   type="button"
-                  onClick={() => setDraftPerms({ ...effectivePerms, visibleTabs: [...ALL_MANAGER_WORKSPACE_TABS] })}
+                  onClick={() =>
+                    commitPermissionUpdate({
+                      ...effectivePerms,
+                      visibleTabs: [...ALL_MANAGER_WORKSPACE_TABS],
+                      allowSettingsAccess: true,
+                      actions: { ...effectivePerms.actions, manage: true },
+                      allowedSettingsSubViews: SETTINGS_SUBVIEWS.map(s => s.id),
+                    })
+                  }
                   className="text-[#385596] dark:text-blue-400 font-semibold hover:underline"
                 >
                   Enable All
                 </button>
                 <button
                   type="button"
-                  onClick={() => setDraftPerms({ ...effectivePerms, visibleTabs: ['Dashboard'] })}
+                  onClick={() =>
+                    commitPermissionUpdate({
+                      ...effectivePerms,
+                      visibleTabs: [TABS.DASHBOARD],
+                      allowSettingsAccess: false,
+                      allowedSettingsSubViews: [],
+                    })
+                  }
                   className="text-[#6B645E] font-semibold hover:underline"
                 >
                   Minimal
@@ -284,7 +385,10 @@ const AccessPermissions: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-xs">
               {ALL_MANAGER_WORKSPACE_TABS.map(tab => {
-                const enabled = effectivePerms.visibleTabs.includes(tab);
+                const enabled =
+                  tab === TABS.GENERAL_SETTINGS
+                    ? isSettingsAllowed
+                    : effectivePerms.visibleTabs.includes(tab);
                 return (
                   <button
                     key={tab}
@@ -303,20 +407,24 @@ const AccessPermissions: React.FC = () => {
 
             {/* Settings Governance */}
             <div className="pt-4 border-t border-[#EAE4DD] dark:border-zinc-800 space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-xs font-bold text-[#1C1917] dark:text-white">Programme Settings Access</p>
-                  <p className="text-[11px] text-[#6B645E] dark:text-zinc-400">Allow manager to open the Settings page and specific sub-sections</p>
+                  <p className="text-[11px] text-[#6B645E] dark:text-zinc-400">
+                    {isSettingsAllowed
+                      ? 'Manager can open permitted Settings sub-sections.'
+                      : 'Blocked — Settings is hidden and locked across sidebar, routes, URLs, and writes.'}
+                  </p>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setDraftPerms({ ...effectivePerms, allowSettingsAccess: !effectivePerms.allowSettingsAccess })}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold ${effectivePerms.allowSettingsAccess ? 'bg-emerald-600 text-white' : 'bg-stone-200 dark:bg-zinc-800 text-stone-700 dark:text-zinc-300'}`}
+                  onClick={toggleSettingsAccess}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 ${isSettingsAllowed ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}`}
                 >
-                  {effectivePerms.allowSettingsAccess ? 'Allowed' : 'Blocked'}
+                  {isSettingsAllowed ? 'Allowed' : 'Blocked'}
                 </button>
               </div>
-              {effectivePerms.allowSettingsAccess && (
+              {isSettingsAllowed && (
                 <div className="flex flex-wrap gap-2">
                   {SETTINGS_SUBVIEWS.map(sv => {
                     const allowed = (effectivePerms.allowedSettingsSubViews || []).includes(sv.id);
@@ -349,26 +457,32 @@ const AccessPermissions: React.FC = () => {
             </div>
 
             <div className="space-y-4">
-              {SIDEBAR_GROUPS.map(grp => {
-                const visible = grp.tabs.filter(tab => {
-                  if (tab === 'Settings' && !effectivePerms.allowSettingsAccess) return false;
-                  return effectivePerms.visibleTabs.includes(tab);
-                });
-                if (visible.length === 0) return null;
-                return (
-                  <div key={grp.title}>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#8E857E] mb-1.5 px-2">{grp.title}</p>
-                    <div className="space-y-1">
-                      {visible.map(tab => (
-                        <div key={tab} className="px-3 py-2 rounded-full bg-[#FAF6F2] dark:bg-zinc-900 text-xs font-medium text-[#1C1917] dark:text-zinc-200 flex items-center justify-between">
-                          <span>{TAB_DISPLAY_NAMES[tab] || tab}</span>
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                        </div>
-                      ))}
+              {!effectivePerms.actions.view ? (
+                <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">
+                  Workspace viewing is disabled ("View" capability is OFF). All workspace pages are hidden.
+                </div>
+              ) : (
+                SIDEBAR_GROUPS.map(grp => {
+                  const visible = grp.tabs.filter(tab => {
+                    if (tab === TABS.GENERAL_SETTINGS && !isSettingsAllowed) return false;
+                    return effectivePerms.visibleTabs.includes(tab);
+                  });
+                  if (visible.length === 0) return null;
+                  return (
+                    <div key={grp.title}>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#8E857E] mb-1.5 px-2">{grp.title}</p>
+                      <div className="space-y-1">
+                        {visible.map(tab => (
+                          <div key={tab} className="px-3 py-2 rounded-full bg-[#FAF6F2] dark:bg-zinc-900 text-xs font-medium text-[#1C1917] dark:text-zinc-200 flex items-center justify-between">
+                            <span>{TAB_DISPLAY_NAMES[tab] || tab}</span>
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })
+              )}
             </div>
           </div>
         </div>

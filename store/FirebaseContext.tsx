@@ -179,7 +179,77 @@ const cleanData = (data: any): any => {
 const toEmail = (username: string) => `${username.trim().toLowerCase()}@artfest.com`;
 const isAdminHandle = (user?: User | null) => user?.username?.trim().toLowerCase() === 'admin';
 const isManagerRole = (user?: User | null) =>
-  !!user && !isAdminHandle(user) && (user.role === UserRole.MANAGER || (user.role as string) === 'Manager');
+  !!user && !isAdminHandle(user) && String(user.role || '').trim().toLowerCase() === 'manager';
+
+const ALL_SETTINGS_SUBVIEWS = ['details', 'display', 'users', 'instructions', 'data'];
+
+export const normalizeManagerPermissions = (
+  raw?: Partial<ManagerActionPermissions> | null,
+  prev?: Partial<ManagerActionPermissions> | null
+): ManagerActionPermissions => {
+  const actions = {
+    ...DEFAULT_MANAGER_ACTION_PERMISSIONS.actions,
+    ...(raw?.actions || {}),
+  };
+
+  let visibleTabs = Array.isArray(raw?.visibleTabs)
+    ? Array.from(new Set(raw.visibleTabs))
+    : [...DEFAULT_MANAGER_ACTION_PERMISSIONS.visibleTabs];
+
+  let allowedSettingsSubViews = Array.isArray(raw?.allowedSettingsSubViews)
+    ? Array.from(new Set(raw.allowedSettingsSubViews))
+    : [...DEFAULT_MANAGER_ACTION_PERMISSIONS.allowedSettingsSubViews];
+
+  // Detect explicit Settings enablement intent when turning Settings on from a previously blocked state
+  const prevSettingsAllowed = prev
+    ? prev.allowSettingsAccess !== false &&
+      (prev.actions?.manage ?? true) &&
+      (prev.visibleTabs || []).includes(TABS.GENERAL_SETTINGS)
+    : false;
+
+  let allowSettingsAccess = raw?.allowSettingsAccess !== undefined ? !!raw.allowSettingsAccess : true;
+
+  // Keep Settings tab visibility, Manage capability, allowSettingsAccess, and sub-views consistent:
+  if (raw?.allowSettingsAccess === false && prev?.allowSettingsAccess !== false) {
+    // Explicitly blocked Settings toggle
+    visibleTabs = visibleTabs.filter(t => t !== TABS.GENERAL_SETTINGS);
+  } else if (prev && prevSettingsAllowed && !visibleTabs.includes(TABS.GENERAL_SETTINGS)) {
+    // Explicitly unchecked Settings tab in Sidebar Visibility
+    allowSettingsAccess = false;
+  } else if (prev && prev.actions?.manage && !actions.manage) {
+    // Explicitly turned off Manage capability
+    allowSettingsAccess = false;
+    visibleTabs = visibleTabs.filter(t => t !== TABS.GENERAL_SETTINGS);
+  } else if (
+    (raw?.allowSettingsAccess === true && prev?.allowSettingsAccess === false) ||
+    (visibleTabs.includes(TABS.GENERAL_SETTINGS) && prev && !(prev.visibleTabs || []).includes(TABS.GENERAL_SETTINGS))
+  ) {
+    // Explicitly re-enabled Settings via either toggle or sidebar checkbox
+    allowSettingsAccess = true;
+    actions.manage = true;
+    if (!visibleTabs.includes(TABS.GENERAL_SETTINGS)) {
+      visibleTabs = [...visibleTabs, TABS.GENERAL_SETTINGS];
+    }
+    if (allowedSettingsSubViews.length === 0) {
+      allowedSettingsSubViews = [...ALL_SETTINGS_SUBVIEWS];
+    }
+  }
+
+  // Strictly require all 4 Settings conditions for canonical enforcement
+  if (!actions.manage || !visibleTabs.includes(TABS.GENERAL_SETTINGS) || allowedSettingsSubViews.length === 0) {
+    allowSettingsAccess = false;
+    visibleTabs = visibleTabs.filter(t => t !== TABS.GENERAL_SETTINGS);
+  }
+
+  return {
+    ...DEFAULT_MANAGER_ACTION_PERMISSIONS,
+    ...(raw || {}),
+    actions,
+    visibleTabs,
+    allowSettingsAccess,
+    allowedSettingsSubViews,
+  };
+};
 
 interface FirebaseContextType {
   state: AppState | null;
@@ -584,6 +654,7 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
   const [state, setState] = useState<AppState | null>(null);
   const [legacyState, setLegacyState] = useState<AppState | null>(null);
   const [globalUsers, setGlobalUsers] = useState<User[]>(defaultState.users);
+  const [globalUsersLoaded, setGlobalUsersLoaded] = useState(false);
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
@@ -699,23 +770,33 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
 
   const currentUser: User | null = useMemo(() => {
     if (!firebaseUser || !firebaseUsername) return null;
-    const fromGlobal = globalUsers.find(
-      u => u.username?.trim().toLowerCase() === firebaseUsername || u.email?.trim().toLowerCase() === firebaseEmail
-    );
+    const matchFn = (u: User) =>
+      u.username?.trim().toLowerCase() === firebaseUsername || u.email?.trim().toLowerCase() === firebaseEmail;
+
+    const globalMatches = globalUsers.filter(matchFn);
+    const activeStateMatch = (state?.users || []).find(matchFn) || null;
+
+    // Prefer the authoritative global record that holds Admin-assigned actionPermissions / status
+    const fromGlobal =
+      globalMatches.find(u => !!u.actionPermissions) ||
+      globalMatches[globalMatches.length - 1] ||
+      null;
+
     if (fromGlobal) {
       if (fromGlobal.status === 'inactive' && !isAdminHandle(fromGlobal)) {
         return null;
       }
+      if (activeStateMatch && !fromGlobal.actionPermissions && activeStateMatch.actionPermissions) {
+        return { ...fromGlobal, actionPermissions: activeStateMatch.actionPermissions };
+      }
       return fromGlobal;
     }
-    const fromActiveState = (state?.users || []).find(
-      u => u.username?.trim().toLowerCase() === firebaseUsername || u.email?.trim().toLowerCase() === firebaseEmail
-    );
-    if (fromActiveState) {
-      if (fromActiveState.status === 'inactive' && !isAdminHandle(fromActiveState)) {
+
+    if (activeStateMatch) {
+      if (activeStateMatch.status === 'inactive' && !isAdminHandle(activeStateMatch)) {
         return null;
       }
-      return fromActiveState;
+      return activeStateMatch;
     }
     return null;
   }, [firebaseUser, firebaseUsername, firebaseEmail, globalUsers, state?.users]);
@@ -732,8 +813,10 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
   useEffect(() => {
     if (!firebaseUser) {
       setGlobalUsers(defaultState.users);
+      setGlobalUsersLoaded(true);
       return;
     }
+    setGlobalUsersLoaded(false);
     const unsub = onSnapshot(
       doc(db, BASE_COLLECTION, 'users'),
       (snap) => {
@@ -741,19 +824,44 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
         if (Array.isArray(val) && val.length > 0) {
           const sanitized: User[] = val.map((u: any) => {
             const isAdm = u.username?.trim().toLowerCase() === 'admin';
+            const rawRole = String(u.role || '').trim();
+            const normalizedRole = isAdm
+              ? UserRole.ADMIN
+              : rawRole.toLowerCase() === 'admin' || rawRole.toLowerCase() === 'manager'
+              ? UserRole.MANAGER
+              : (u.role as UserRole);
             return {
               ...u,
               username: isAdm ? 'Admin' : u.username,
               email: u.email || toEmail(u.username || ''),
               status: u.status || 'active',
-              role: isAdm ? UserRole.ADMIN : (u.role === UserRole.ADMIN ? UserRole.MANAGER : u.role),
+              role: normalizedRole,
             };
           });
-          setGlobalUsers(sanitized);
+          // Deduplicate by lowercase username while preserving permission-configured entry
+          const dedupedMap = new Map<string, User>();
+          sanitized.forEach(u => {
+            const key = (u.username || u.id || '').trim().toLowerCase();
+            if (!key) return;
+            const prev = dedupedMap.get(key);
+            if (!prev) {
+              dedupedMap.set(key, u);
+            } else {
+              dedupedMap.set(key, {
+                ...prev,
+                ...u,
+                actionPermissions: u.actionPermissions || prev.actionPermissions,
+                assignedProgrammeIds: u.assignedProgrammeIds?.length ? u.assignedProgrammeIds : prev.assignedProgrammeIds,
+              });
+            }
+          });
+          setGlobalUsers(Array.from(dedupedMap.values()));
         }
+        setGlobalUsersLoaded(true);
       },
       (err) => {
         console.warn('Global users listener skipped or restricted:', err?.message);
+        setGlobalUsersLoaded(true);
       }
     );
     return () => unsub();
@@ -1679,14 +1787,7 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
       const u = targetUser !== undefined ? targetUser : currentUser;
       if (!u || isAdminHandle(u)) return DEFAULT_MANAGER_ACTION_PERMISSIONS;
       if (u.actionPermissions) {
-        return {
-          ...DEFAULT_MANAGER_ACTION_PERMISSIONS,
-          ...u.actionPermissions,
-          actions: {
-            ...DEFAULT_MANAGER_ACTION_PERMISSIONS.actions,
-            ...(u.actionPermissions.actions || {}),
-          },
-        };
+        return normalizeManagerPermissions(u.actionPermissions);
       }
       return DEFAULT_MANAGER_ACTION_PERMISSIONS;
     },
@@ -1696,7 +1797,6 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
   const hasPermission = useCallback(
     (tab: string) => {
       if (GUEST_PERMISSIONS.includes(tab)) {
-        // Note: if logged in as a Manager with restricted visibleTabs (other than Landing), respect visibleTabs
         if (!currentUser) return true;
         if (tab === TABS.LANDING) return true;
       }
@@ -1706,12 +1806,20 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
       if (isManagerRole(currentUser)) {
         const eff = getEffectiveManagerPermissions(currentUser);
         if (!eff.actions.view) return tab === TABS.LANDING;
-        if (tab === TABS.GENERAL_SETTINGS && !eff.allowSettingsAccess) return false;
+        if (tab === TABS.GENERAL_SETTINGS) {
+          return (
+            eff.allowSettingsAccess &&
+            eff.actions.manage &&
+            eff.visibleTabs.includes(TABS.GENERAL_SETTINGS) &&
+            eff.allowedSettingsSubViews.length > 0
+          );
+        }
         return eff.visibleTabs.includes(tab);
       }
 
-      const rolePermissions = state?.permissions?.[currentUser.role] || DEFAULT_PAGE_PERMISSIONS[currentUser.role] || [];
-      return rolePermissions.includes(tab) || (DEFAULT_PAGE_PERMISSIONS[currentUser.role]?.includes(tab) ?? false);
+      const rolePermissions =
+        state?.permissions?.[currentUser.role] ?? DEFAULT_PAGE_PERMISSIONS[currentUser.role] ?? [];
+      return rolePermissions.includes(tab);
     },
     [currentUser, state?.permissions, getEffectiveManagerPermissions]
   );
@@ -1735,15 +1843,47 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
     (subView: string) => {
       if (!currentUser) return false;
       if (isAdminHandle(currentUser)) return true;
+      if (!hasPermission(TABS.GENERAL_SETTINGS)) return false;
       if (isManagerRole(currentUser)) {
         const eff = getEffectiveManagerPermissions(currentUser);
-        if (!eff.allowSettingsAccess) return false;
-        if (!eff.allowedSettingsSubViews || eff.allowedSettingsSubViews.length === 0) return true;
-        return eff.allowedSettingsSubViews.includes(subView);
+        if (!eff.allowSettingsAccess || !eff.actions.manage || !eff.visibleTabs.includes(TABS.GENERAL_SETTINGS)) {
+          return false;
+        }
+        // Explicitly empty array means NO Settings sub-views allowed
+        return Array.isArray(eff.allowedSettingsSubViews) && eff.allowedSettingsSubViews.includes(subView);
       }
       return true;
     },
-    [currentUser, getEffectiveManagerPermissions]
+    [currentUser, hasPermission, getEffectiveManagerPermissions]
+  );
+
+  // Keep active settingsSubView aligned to a permitted sub-view whenever permissions update
+  useEffect(() => {
+    if (!currentUser || isAdminHandle(currentUser)) return;
+    if (!hasPermission(TABS.GENERAL_SETTINGS)) return;
+    if (!hasSettingsSubViewPermission(settingsSubView)) {
+      const firstPermitted = ALL_SETTINGS_SUBVIEWS.find(sv => hasSettingsSubViewPermission(sv));
+      if (firstPermitted && firstPermitted !== settingsSubView) {
+        setSettingsSubView(firstPermitted);
+      }
+    }
+  }, [currentUser, settingsSubView, hasPermission, hasSettingsSubViewPermission]);
+
+  const assertCapability = useCallback(
+    (action: ManagerPermissionAction, requiredTab?: string, contextLabel?: string) => {
+      if (!currentUser) throw new Error('Authentication required.');
+      if (isReadOnlyPreview) throw new Error('Workspace is in Read-Only mode. Modifications are disabled.');
+      if (isRootAdmin) return;
+      if (requiredTab && !hasPermission(requiredTab)) {
+        throw new Error(`Permission denied: Access to "${requiredTab}" is restricted for this account.`);
+      }
+      if (isManagerRole(currentUser) && !hasActionPermission(action)) {
+        throw new Error(
+          `Permission denied: Your account lacks the "${action}" permission${contextLabel ? ` for ${contextLabel}` : ''}.`
+        );
+      }
+    },
+    [currentUser, isReadOnlyPreview, isRootAdmin, hasPermission, hasActionPermission]
   );
 
   const switchProgramme = useCallback(
@@ -2207,18 +2347,41 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
     if (!isRootAdmin) throw new Error('Only Admin can update manager permissions.');
     const target = globalUsers.find(u => u.id === managerId);
     if (!target) return;
-    const nextUsers = globalUsers.map(u => (u.id === managerId ? { ...u, actionPermissions: permissions } : u));
+
+    const canonicalPerms = normalizeManagerPermissions(permissions, target.actionPermissions);
+    const nextUsers = globalUsers.map(u => (u.id === managerId ? { ...u, actionPermissions: canonicalPerms } : u));
     await setDoc(doc(db, BASE_COLLECTION, 'users'), { value: cleanData(nextUsers) });
+
+    // Mirror onto assigned programme user lists so fallback reads stay 100% in sync
+    const targetHandle = target.username.trim().toLowerCase();
+    const targetProgs = programmes.filter(
+      p => (p.assignedManagerIds || []).includes(managerId) || (target.assignedProgrammeIds || []).includes(p.id)
+    );
+    const now = new Date().toISOString();
+    await Promise.all(
+      targetProgs.map(async prog => {
+        const progUsers = allProgrammesData[prog.id]?.users;
+        if (Array.isArray(progUsers) && progUsers.some(u => u.id === managerId || u.username?.trim().toLowerCase() === targetHandle)) {
+          const syncedUsers = progUsers.map(u =>
+            u.id === managerId || u.username?.trim().toLowerCase() === targetHandle
+              ? { ...u, actionPermissions: canonicalPerms }
+              : u
+          );
+          await persistWorkspaceDataDoc(prog.id, 'users', syncedUsers, 'Admin', now).catch(() => {});
+        }
+      })
+    );
 
     await logAuditEvent({
       programmeId: target.assignedProgrammeIds?.[0] || 'global',
       action: 'PERMISSIONS_CHANGED',
       affectedRecord: target.username,
       metadata: {
-        templateId: permissions.templateId || 'custom',
-        allowSettingsAccess: permissions.allowSettingsAccess,
-        visibleTabsCount: permissions.visibleTabs.length,
-        actions: permissions.actions,
+        templateId: canonicalPerms.templateId || 'custom',
+        allowSettingsAccess: canonicalPerms.allowSettingsAccess,
+        visibleTabsCount: canonicalPerms.visibleTabs.length,
+        actions: canonicalPerms.actions,
+        allowedSettingsSubViews: canonicalPerms.allowedSettingsSubViews,
       },
     });
   };
@@ -2627,6 +2790,9 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
     if (!isRootAdmin && !programmes.some(p => p.id === programmeId)) {
       return { ok: false, error: 'Unauthorized: Cannot reset another manager’s programme.' };
     }
+    if (!isRootAdmin && (!hasPermission(TABS.GENERAL_SETTINGS) || !hasSettingsSubViewPermission('data') || !hasActionPermission('delete'))) {
+      return { ok: false, error: 'Permission denied: Programme reset requires Settings (Continuity) & Delete capability.' };
+    }
     if (confirmationName.trim().toLowerCase() !== progName.trim().toLowerCase()) {
       return { ok: false, error: `Confirmation mismatch. Please type "${progName}" exactly.` };
     }
@@ -2657,6 +2823,9 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
   const exportProgrammeJson = async (programmeId: string) => {
     if (!isRootAdmin && !programmes.some(p => p.id === programmeId)) {
       throw new Error('Unauthorized export attempt.');
+    }
+    if (!isRootAdmin && (!hasActionPermission('export') || (!hasPermission(TABS.GENERAL_SETTINGS) && !hasPermission(TABS.REPORTS)))) {
+      throw new Error('Permission denied: Export capability is disabled for your account.');
     }
     const prog = programmes.find(p => p.id === programmeId);
     const dataToExport =
@@ -2695,6 +2864,9 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
     if (!isRootAdmin && !programmes.some(p => p.id === programmeId)) {
       return { ok: false, error: 'Unauthorized: Cannot restore into another programme.' };
     }
+    if (!isRootAdmin && (!hasPermission(TABS.GENERAL_SETTINGS) || !hasSettingsSubViewPermission('data') || !hasActionPermission('manage'))) {
+      return { ok: false, error: 'Permission denied: Programme restore requires Settings (Continuity) & Manage capability.' };
+    }
     const text = await file.text();
     const parsed = JSON.parse(text);
     const fileProgId = parsed?.meta?.programmeId;
@@ -2725,9 +2897,10 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
 
   // --- Standard Entity Operations (Strictly Scoped to activeProgrammeId) ---
 
-  const genericOps = (listName: keyof AppState) => ({
+  const genericOps = (listName: keyof AppState, requiredTab?: string) => ({
     add: async (payload: any) => {
       if (!state) return;
+      assertCapability('create', requiredTab, String(listName));
       const currentList = Array.isArray(state[listName]) ? (state[listName] as any[]) : [];
       const stamped = {
         ...payload,
@@ -2741,6 +2914,7 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
     },
     update: async (payload: any) => {
       if (!state) return;
+      assertCapability('edit', requiredTab, String(listName));
       const currentList = Array.isArray(state[listName]) ? (state[listName] as any[]) : [];
       const stamped = { ...payload, programmeId: activeProgrammeId || payload.programmeId };
       const newList = currentList.map(item => (item.id === payload.id ? stamped : item));
@@ -2748,15 +2922,16 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
     },
     deleteMultiple: async (ids: string[]) => {
       if (!state) return;
+      assertCapability('delete', requiredTab, String(listName));
       const currentList = Array.isArray(state[listName]) ? (state[listName] as any[]) : [];
       const newList = currentList.filter(item => !ids.includes(item.id));
       await writeDoc(listName as string, newList);
     },
   });
 
-  const catOps = genericOps('categories');
-  const teamOps = genericOps('teams');
-  const itemOps = genericOps('items');
+  const catOps = genericOps('categories', TABS.TEAMS_CATEGORIES);
+  const teamOps = genericOps('teams', TABS.TEAMS_CATEGORIES);
+  const itemOps = genericOps('items', TABS.ITEMS);
   const partOps = genericOps('participants');
 
   const switchEdition = async (id: string) => {
@@ -2765,6 +2940,10 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
   };
 
   const createEdition = async (payload: { name: string; editionNumber: number; year: string | number; copyStructure?: boolean }) => {
+    assertCapability('manage', TABS.GENERAL_SETTINGS, 'Festival Editions');
+    if (!isRootAdmin && !hasSettingsSubViewPermission('details')) {
+      throw new Error('Permission denied: Event Details sub-section is restricted.');
+    }
     const newEd: Edition = {
       id: `edition_${Date.now()}`,
       editionNumber: payload.editionNumber,
@@ -2781,6 +2960,10 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
   };
 
   const updateEdition = async (payload: Edition) => {
+    assertCapability('manage', TABS.GENERAL_SETTINGS, 'Festival Editions');
+    if (!isRootAdmin && !hasSettingsSubViewPermission('details')) {
+      throw new Error('Permission denied: Event Details sub-section is restricted.');
+    }
     const nextEditions = editions.map(e => (e.id === payload.id ? payload : e));
     setEditions(nextEditions);
     try { localStorage.setItem('artfest_editions', JSON.stringify(nextEditions)); } catch {}
@@ -2789,6 +2972,10 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
 
   const deleteEdition = async (id: string) => {
     if (id === 'edition_1') return;
+    assertCapability('delete', TABS.GENERAL_SETTINGS, 'Festival Editions');
+    if (!isRootAdmin && !hasSettingsSubViewPermission('details')) {
+      throw new Error('Permission denied: Event Details sub-section is restricted.');
+    }
     const nextEditions = editions.filter(e => e.id !== id);
     setEditions(nextEditions);
     try { localStorage.setItem('artfest_editions', JSON.stringify(nextEditions)); } catch {}
@@ -2800,7 +2987,9 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
 
   const isLoading =
     authLoading ||
-    (firebaseUser ? (!programmesLoaded || workspaceLoading) : Object.values(legacyLoadingMap).some(v => v));
+    (firebaseUser
+      ? (!globalUsersLoaded || !programmesLoaded || workspaceLoading)
+      : Object.values(legacyLoadingMap).some(v => v));
 
   const contextValue: FirebaseContextType = {
     state,
@@ -2879,10 +3068,48 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
 
     updateSettings: async (p) => {
       if (!state) return;
+      const keys = Object.keys(p);
+      const isMobileRailOnly = keys.length === 1 && keys[0] === 'mobileSidebarMode';
+
+      if (!isRootAdmin && !isMobileRailOnly) {
+        const DETAILS_KEYS = ['institutionDetails', 'organizingTeam', 'heading', 'description', 'eventDates', 'branding', 'homePage'];
+        const DISPLAY_KEYS = ['enableFloatingNav', 'projector', 'reportSettings', 'mobileSidebarMode', 'maxItemsPerParticipant', 'maxTotalItemsPerParticipant', 'defaultParticipantsPerItem'];
+        const USERS_KEYS = ['adminAccessCode', 'adminCodeProtectedEdits'];
+        const INSTRUCTIONS_KEYS = ['generalInstructions'];
+        const LOGISTICS_KEYS = ['eventDays', 'stages', 'timeSlots', 'scheduleDisplayPriority'];
+        const SCORING_KEYS = ['defaultPoints', 'standingRewards', 'rankingStrategy', 'autoCodeAssignment'];
+
+        for (const key of keys) {
+          if (USERS_KEYS.includes(key)) {
+            assertCapability('manage', TABS.GENERAL_SETTINGS, 'Users & Security Settings');
+            if (!hasSettingsSubViewPermission('users')) throw new Error('Permission denied: Users & Access settings restricted.');
+          } else if (DETAILS_KEYS.includes(key)) {
+            assertCapability('manage', TABS.GENERAL_SETTINGS, 'Event Details');
+            if (!hasSettingsSubViewPermission('details')) throw new Error('Permission denied: Event Details settings restricted.');
+          } else if (INSTRUCTIONS_KEYS.includes(key)) {
+            assertCapability('manage', TABS.GENERAL_SETTINGS, 'Instructions');
+            if (!hasSettingsSubViewPermission('instructions')) throw new Error('Permission denied: Instructions settings restricted.');
+          } else if (DISPLAY_KEYS.includes(key)) {
+            assertCapability('manage', TABS.GENERAL_SETTINGS, 'Display & Layout');
+            if (!hasSettingsSubViewPermission('display')) throw new Error('Permission denied: Display & Layout settings restricted.');
+          } else if (LOGISTICS_KEYS.includes(key)) {
+            const okViaSchedule = hasPermission(TABS.SCHEDULE) && hasActionPermission('edit');
+            const okViaSettings = hasPermission(TABS.GENERAL_SETTINGS) && hasSettingsSubViewPermission('display') && hasActionPermission('manage');
+            if (!okViaSchedule && !okViaSettings) throw new Error('Permission denied: Schedule configuration restricted.');
+          } else if (SCORING_KEYS.includes(key)) {
+            const okViaGrades = hasPermission(TABS.GRADE_POINTS) && hasActionPermission('edit');
+            const okViaSettings = hasPermission(TABS.GENERAL_SETTINGS) && hasActionPermission('manage');
+            if (!okViaGrades && !okViaSettings) throw new Error('Permission denied: Scoring rules configuration restricted.');
+          } else {
+            assertCapability('manage', TABS.GENERAL_SETTINGS, 'Settings');
+          }
+        }
+      }
+
       const affectedDocs = new Set<string>();
-      Object.keys(p).forEach(key => {
-        for (const [docId, keys] of Object.entries(SETTINGS_DOC_MAPPING)) {
-          if ((keys as string[]).includes(key)) {
+      keys.forEach(key => {
+        for (const [docId, docKeys] of Object.entries(SETTINGS_DOC_MAPPING)) {
+          if ((docKeys as string[]).includes(key)) {
             affectedDocs.add(docId);
           }
         }
@@ -2904,45 +3131,69 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
           programmeId: activeProgrammeId,
           programmeName: activeProgramme?.name,
           action: 'SETTINGS_CHANGED',
-          affectedRecord: Object.keys(p).join(', '),
+          affectedRecord: keys.join(', '),
         });
       }
     },
 
     updateLotPool: (p) => writeDoc('lotPool', p),
-    updateCustomFonts: (p) => writeDoc('customFonts', p),
-    updateGeneralCustomFonts: (p) => writeDoc('generalCustomFonts', p),
-    updateCustomBackgrounds: (p) => writeDoc('customBackgrounds', p),
+    updateCustomFonts: (p) => {
+      assertCapability('manage', TABS.GENERAL_SETTINGS, 'Custom Fonts');
+      if (!isRootAdmin && !hasSettingsSubViewPermission('display')) throw new Error('Permission denied: Display & Layout restricted.');
+      return writeDoc('customFonts', p);
+    },
+    updateGeneralCustomFonts: (p) => {
+      assertCapability('manage', TABS.GENERAL_SETTINGS, 'General Fonts');
+      if (!isRootAdmin && !hasSettingsSubViewPermission('display')) throw new Error('Permission denied: Display & Layout restricted.');
+      return writeDoc('generalCustomFonts', p);
+    },
+    updateCustomBackgrounds: (p) => {
+      assertCapability('edit', TABS.CREATIVE_STUDIO, 'Custom Backgrounds');
+      return writeDoc('customBackgrounds', p);
+    },
 
     addCategory: catOps.add,
-    addMultipleCategories: async (p) =>
-      writeDoc('categories', [
+    addMultipleCategories: async (p) => {
+      assertCapability('create', TABS.TEAMS_CATEGORIES, 'Categories');
+      return writeDoc('categories', [
         ...(state?.categories || []),
         ...p.map(c => ({ ...c, programmeId: activeProgrammeId || c.programmeId })),
-      ]),
+      ]);
+    },
     updateCategory: catOps.update,
-    reorderCategories: (p) => writeDoc('categories', p),
+    reorderCategories: (p) => {
+      assertCapability('edit', TABS.TEAMS_CATEGORIES, 'Categories');
+      return writeDoc('categories', p);
+    },
     deleteMultipleCategories: catOps.deleteMultiple,
 
     addTeam: teamOps.add,
-    addMultipleTeams: async (p) =>
-      writeDoc('teams', [
+    addMultipleTeams: async (p) => {
+      assertCapability('create', TABS.TEAMS_CATEGORIES, 'Teams');
+      return writeDoc('teams', [
         ...(state?.teams || []),
         ...p.map(t => ({ ...t, programmeId: activeProgrammeId || t.programmeId })),
-      ]),
+      ]);
+    },
     updateTeam: teamOps.update,
-    reorderTeams: (p) => writeDoc('teams', p),
+    reorderTeams: (p) => {
+      assertCapability('edit', TABS.TEAMS_CATEGORIES, 'Teams');
+      return writeDoc('teams', p);
+    },
     deleteMultipleTeams: teamOps.deleteMultiple,
 
     addItem: itemOps.add,
-    addMultipleItems: async (p) =>
-      writeDoc('items', [
+    addMultipleItems: async (p) => {
+      assertCapability('create', TABS.ITEMS, 'Items');
+      return writeDoc('items', [
         ...(state?.items || []),
         ...p.map(i => ({ ...i, programmeId: activeProgrammeId || i.programmeId })),
-      ]),
+      ]);
+    },
     updateItem: itemOps.update,
     deleteMultipleItems: async (ids: string[]) => {
       if (!state) return;
+      assertCapability('delete', TABS.ITEMS, 'Items');
       const newItems = (state.items || []).filter(item => !ids.includes(item.id));
       const promises: Promise<any>[] = [writeDoc('items', newItems)];
 
@@ -2980,26 +3231,32 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
 
     addGrade: async ({ itemType, grade }) => {
       if (!state) return;
+      assertCapability('create', TABS.GRADE_POINTS, 'Grade Tiers');
       const currentGrades = state.gradePoints?.[itemType] || [];
       const list = [...currentGrades, { ...grade, id: `g_${Date.now()}` }];
       await writeDoc('gradePoints', { ...(state.gradePoints || { single: [], group: [] }), [itemType]: list });
     },
     updateGrade: async ({ itemType, grade }) => {
       if (!state) return;
+      assertCapability('edit', TABS.GRADE_POINTS, 'Grade Tiers');
       const currentGrades = state.gradePoints?.[itemType] || [];
       const list = currentGrades.map(g => (g.id === grade.id ? grade : g));
       await writeDoc('gradePoints', { ...(state.gradePoints || { single: [], group: [] }), [itemType]: list });
     },
     deleteGrade: async ({ itemType, gradeId }) => {
       if (!state) return;
+      assertCapability('delete', TABS.GRADE_POINTS, 'Grade Tiers');
       const currentGrades = state.gradePoints?.[itemType] || [];
       const list = currentGrades.filter(g => g.id !== gradeId);
       await writeDoc('gradePoints', { ...(state.gradePoints || { single: [], group: [] }), [itemType]: list });
     },
 
-    addCodeLetter: async (p) =>
-      writeDoc('codeLetters', [...(state?.codeLetters || []), { ...p, id: (p as any).id || `c_${p.code || Date.now()}_${Date.now()}`, programmeId: activeProgrammeId || undefined }]),
+    addCodeLetter: async (p) => {
+      assertCapability('create', TABS.GRADE_POINTS, 'Code Letters');
+      return writeDoc('codeLetters', [...(state?.codeLetters || []), { ...p, id: (p as any).id || `c_${p.code || Date.now()}_${Date.now()}`, programmeId: activeProgrammeId || undefined }]);
+    },
     addMultipleCodeLetters: async (p) => {
+      assertCapability('create', TABS.GRADE_POINTS, 'Code Letters');
       const itemsWithId = (p || []).map((item, idx) => ({
         ...item,
         id: item.id || `c_${item.code || 'code'}_${Date.now()}_${idx}`,
@@ -3007,40 +3264,72 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
       }));
       return writeDoc('codeLetters', [...(state?.codeLetters || []), ...itemsWithId]);
     },
-    updateCodeLetter: async (p) => writeDoc('codeLetters', (state?.codeLetters || []).map(c => (c.id === p.id ? p : c))),
-    reorderCodeLetters: (p) => writeDoc('codeLetters', p),
-    deleteCodeLetter: async (id) => writeDoc('codeLetters', (state?.codeLetters || []).filter(c => c.id !== id)),
-    deleteMultipleCodeLetters: async (ids) => writeDoc('codeLetters', (state?.codeLetters || []).filter(c => !ids.includes(c.id))),
+    updateCodeLetter: async (p) => {
+      assertCapability('edit', TABS.GRADE_POINTS, 'Code Letters');
+      return writeDoc('codeLetters', (state?.codeLetters || []).map(c => (c.id === p.id ? p : c)));
+    },
+    reorderCodeLetters: (p) => {
+      assertCapability('edit', TABS.GRADE_POINTS, 'Code Letters');
+      return writeDoc('codeLetters', p);
+    },
+    deleteCodeLetter: async (id) => {
+      assertCapability('delete', TABS.GRADE_POINTS, 'Code Letters');
+      return writeDoc('codeLetters', (state?.codeLetters || []).filter(c => c.id !== id));
+    },
+    deleteMultipleCodeLetters: async (ids) => {
+      assertCapability('delete', TABS.GRADE_POINTS, 'Code Letters');
+      return writeDoc('codeLetters', (state?.codeLetters || []).filter(c => !ids.includes(c.id)));
+    },
 
-    addJudge: async (p) => writeDoc('judges', [...(state?.judges || []), { ...p, id: `j_${Date.now()}`, programmeId: activeProgrammeId || undefined }]),
-    updateJudge: async (p) => writeDoc('judges', (state?.judges || []).map(j => (j.id === p.id ? p : j))),
-    reorderJudges: (p) => writeDoc('judges', p),
-    deleteMultipleJudges: async (ids) => writeDoc('judges', (state?.judges || []).filter(j => !ids.includes(j.id))),
+    addJudge: async (p) => {
+      assertCapability('create', TABS.JUDGES_MANAGEMENT, 'Judges');
+      return writeDoc('judges', [...(state?.judges || []), { ...p, id: `j_${Date.now()}`, programmeId: activeProgrammeId || undefined }]);
+    },
+    updateJudge: async (p) => {
+      assertCapability('edit', TABS.JUDGES_MANAGEMENT, 'Judges');
+      return writeDoc('judges', (state?.judges || []).map(j => (j.id === p.id ? p : j)));
+    },
+    reorderJudges: (p) => {
+      assertCapability('edit', TABS.JUDGES_MANAGEMENT, 'Judges');
+      return writeDoc('judges', p);
+    },
+    deleteMultipleJudges: async (ids) => {
+      assertCapability('delete', TABS.JUDGES_MANAGEMENT, 'Judges');
+      return writeDoc('judges', (state?.judges || []).filter(j => !ids.includes(j.id)));
+    },
     updateItemJudges: async (p) => {
+      assertCapability('edit', TABS.JUDGES_MANAGEMENT, 'Judge Assignments');
       const assignments = (state?.judgeAssignments || []).filter(a => a.itemId !== p.itemId);
       assignments.push({ ...p, id: `${p.itemId}-${p.categoryId}`, programmeId: activeProgrammeId || undefined });
       await writeDoc('judgeAssignments', assignments);
     },
-    setJudgeAssignments: (p) => writeDoc('judgeAssignments', p),
+    setJudgeAssignments: (p) => {
+      assertCapability('edit', TABS.JUDGES_MANAGEMENT, 'Judge Assignments');
+      return writeDoc('judgeAssignments', p);
+    },
 
     addParticipant: partOps.add,
-    addMultipleParticipants: async (p) =>
-      writeDoc('participants', [
+    addMultipleParticipants: async (p) => {
+      assertCapability('create', undefined, 'Participants');
+      return writeDoc('participants', [
         ...(state?.participants || []),
         ...(p || []).map(part => ({
           ...part,
           programmeId: activeProgrammeId || part.programmeId,
           managerId: part.managerId || activeProgramme?.primaryManagerId || currentUser?.id,
         })),
-      ]),
+      ]);
+    },
     updateParticipant: partOps.update,
     updateMultipleParticipants: async (p) => {
+      assertCapability('edit', undefined, 'Participants');
       const map = new Map((p || []).map(x => [x.id, { ...x, programmeId: activeProgrammeId || x.programmeId }]));
       const next = (state?.participants || []).map(x => (map.has(x.id) ? map.get(x.id)! : x));
       await writeDoc('participants', next);
     },
     deleteMultipleParticipants: async (ids: string[]) => {
       if (!state) return;
+      assertCapability('delete', undefined, 'Participants');
       const newParticipants = (state.participants || []).filter(p => !ids.includes(p.id));
       const promises: Promise<any>[] = [writeDoc('participants', newParticipants)];
       if ((state.tabulation || []).some(t => ids.includes(t.participantId))) {
@@ -3057,27 +3346,38 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
       }
     },
 
-    setSchedule: (p) => writeDoc('schedule', p),
-    addScheduleEvent: async (p) => writeDoc('schedule', [...(state?.schedule || []), { ...p, programmeId: activeProgrammeId || p.programmeId }]),
+    setSchedule: (p) => {
+      assertCapability('edit', TABS.SCHEDULE, 'Schedule');
+      return writeDoc('schedule', p);
+    },
+    addScheduleEvent: async (p) => {
+      assertCapability('create', TABS.SCHEDULE, 'Schedule');
+      return writeDoc('schedule', [...(state?.schedule || []), { ...p, programmeId: activeProgrammeId || p.programmeId }]);
+    },
     deleteScheduleEvent: async (id: string) => {
       if (!state) return;
+      assertCapability('delete', TABS.SCHEDULE, 'Schedule');
       await writeDoc('schedule', (state.schedule || []).filter(s => s.id !== id));
     },
     deleteMultipleScheduleEvents: async (ids: string[]) => {
       if (!state) return;
+      assertCapability('delete', TABS.SCHEDULE, 'Schedule');
       await writeDoc('schedule', (state.schedule || []).filter(s => !ids.includes(s.id)));
     },
     clearSchedule: async () => {
       if (!state) return;
+      assertCapability('delete', TABS.SCHEDULE, 'Schedule');
       await writeDoc('schedule', []);
     },
 
     updateTabulationEntry: async (p) => {
+      assertCapability('edit', TABS.SCORING_RESULTS, 'Tabulation');
       const next = (state?.tabulation || []).filter(t => t.id !== p.id);
       next.push({ ...p, programmeId: activeProgrammeId || p.programmeId });
       await writeDoc('tabulation', next);
     },
     updateMultipleTabulationEntries: async (p) => {
+      assertCapability('edit', TABS.SCORING_RESULTS, 'Tabulation');
       const map = new Map((p || []).map(x => [x.id, { ...x, programmeId: activeProgrammeId || x.programmeId }]));
       const next = (state?.tabulation || []).map(x => (map.has(x.id) ? map.get(x.id)! : x));
       (p || []).forEach(x => {
@@ -3085,9 +3385,20 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
       });
       await writeDoc('tabulation', next);
     },
-    deleteEventTabulation: async (itemId) => writeDoc('tabulation', (state?.tabulation || []).filter(t => t.itemId !== itemId)),
+    deleteEventTabulation: async (itemId) => {
+      assertCapability('delete', TABS.SCORING_RESULTS, 'Tabulation');
+      return writeDoc('tabulation', (state?.tabulation || []).filter(t => t.itemId !== itemId));
+    },
     saveResult: async (payload: Result) => {
       if (!state) return;
+      const existing = (state.results || []).find(r => r.itemId === payload.itemId);
+      if (payload.status === ResultStatus.DECLARED) {
+        assertCapability('declare', TABS.SCORING_RESULTS, 'Declare Results');
+      } else if (existing?.status === ResultStatus.DECLARED) {
+        assertCapability('unlock', TABS.SCORING_RESULTS, 'Unlock Results');
+      } else {
+        assertCapability('edit', TABS.SCORING_RESULTS, 'Results');
+      }
       const stamped: Result = { ...payload, programmeId: activeProgrammeId || payload.programmeId };
       const nextResults = (state.results || []).filter(r => r.itemId !== payload.itemId);
       nextResults.push(stamped);
@@ -3105,6 +3416,10 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
 
     // Local Programme Operator management (Managers manage local Team Leaders, Judges, Third Party; Admin manages Managers globally)
     addUser: async (p) => {
+      assertCapability('manage', TABS.GENERAL_SETTINGS, 'Users & Access');
+      if (!isRootAdmin && !hasSettingsSubViewPermission('users')) {
+        throw new Error('Permission denied: Users & Access sub-section is restricted.');
+      }
       const isAdm = p.username?.trim().toLowerCase() === 'admin';
       const isMgr = p.role === UserRole.MANAGER || p.role === UserRole.ADMIN || isAdm;
       if (isMgr && !isRootAdmin) {
@@ -3131,6 +3446,10 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
       }
     },
     updateUser: async (p) => {
+      assertCapability('manage', TABS.GENERAL_SETTINGS, 'Users & Access');
+      if (!isRootAdmin && !hasSettingsSubViewPermission('users')) {
+        throw new Error('Permission denied: Users & Access sub-section is restricted.');
+      }
       const isAdm = p.username?.trim().toLowerCase() === 'admin';
       const isMgr = p.role === UserRole.MANAGER || p.role === UserRole.ADMIN || isAdm;
       if (isMgr && !isRootAdmin) {
@@ -3145,6 +3464,10 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
       await writeDoc('users', (state?.users || []).map(u => (u.id === p.id ? sanitized : u)));
     },
     deleteUser: async (id) => {
+      assertCapability('manage', TABS.GENERAL_SETTINGS, 'Users & Access');
+      if (!isRootAdmin && !hasSettingsSubViewPermission('users')) {
+        throw new Error('Permission denied: Users & Access sub-section is restricted.');
+      }
       const target = (state?.users || []).find(u => u.id === id);
       if (target?.username?.trim().toLowerCase() === 'admin') return;
       if ((target?.role === UserRole.MANAGER || target?.role === UserRole.ADMIN) && !isRootAdmin) {
@@ -3154,6 +3477,10 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
     },
 
     updatePermissions: async ({ role, pages }) => {
+      assertCapability('manage', TABS.GENERAL_SETTINGS, 'Role Scopes');
+      if (!isRootAdmin && !hasSettingsSubViewPermission('users')) {
+        throw new Error('Permission denied: Users & Access sub-section is restricted.');
+      }
       if (activeProgrammeId) {
         logAuditEvent({
           programmeId: activeProgrammeId,
@@ -3165,10 +3492,17 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
       }
       return writeDoc('permissions', { ...state?.permissions, [role]: pages });
     },
-    updateInstruction: async ({ page, text }) => writeDoc('instructions', { ...state?.instructions, [page]: text }),
+    updateInstruction: async ({ page, text }) => {
+      assertCapability('manage', TABS.GENERAL_SETTINGS, 'Instructions');
+      if (!isRootAdmin && !hasSettingsSubViewPermission('instructions')) {
+        throw new Error('Permission denied: Instructions sub-section is restricted.');
+      }
+      return writeDoc('instructions', { ...state?.instructions, [page]: text });
+    },
 
     // Programme-scoped backup, restore, and reset adapters
     backupData: () => {
+      assertCapability('export', TABS.GENERAL_SETTINGS, 'Backup Export');
       if (activeProgrammeId) {
         exportProgrammeJson(activeProgrammeId);
         return;
@@ -3180,6 +3514,7 @@ export const FirebaseProvider: React.FC<{ children: ReactNode }> = ({ children }
       a.click();
     },
     restoreData: async (file) => {
+      assertCapability('manage', TABS.GENERAL_SETTINGS, 'Backup Restore');
       if (!activeProgrammeId) return;
       const res = await importProgrammeJson(activeProgrammeId, file);
       if (!res.ok) {

@@ -569,7 +569,7 @@ const GeneralSettings: React.FC = () => {
         backupData, restoreData, resetSystem, settingsSubView: activeTab,
         activeEditionId, activeEdition, editions, switchEdition, createEdition, updateEdition, deleteEdition, currentUser,
         activeProgramme, activeProgrammeId, resetProgrammeData, exportProgrammeJson, importProgrammeJson,
-        hasActionPermission, hasSettingsSubViewPermission, isReadOnlyPreview
+        hasPermission, hasActionPermission, hasSettingsSubViewPermission, isReadOnlyPreview
     } = useFirebase();
     const [showProgResetModal, setShowProgResetModal] = useState(false);
     const [progResetConfirmName, setProgResetConfirmName] = useState('');
@@ -676,6 +676,20 @@ const GeneralSettings: React.FC = () => {
     }, [state?.settings, isEditingHome]);
 
     if (!state) return <div>Loading...</div>;
+
+    if (!currentUser || !hasPermission(TABS.GENERAL_SETTINGS) || (currentUser.role === UserRole.MANAGER && !hasActionPermission('manage'))) {
+        return (
+            <div className="p-8 sm:p-10 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-center space-y-2 max-w-2xl mx-auto my-8">
+                <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
+                    <ShieldAlert size={24} />
+                </div>
+                <h3 className="text-lg font-bold text-rose-700 dark:text-rose-300">Settings Access Blocked</h3>
+                <p className="text-xs text-rose-600 dark:text-rose-400">
+                    Programme Settings access has not been enabled for your account by the Admin Console.
+                </p>
+            </div>
+        );
+    }
 
     const handleSaveInst = async () => { await updateSettings({ institutionDetails: instData }); setIsEditingInst(false); };
     

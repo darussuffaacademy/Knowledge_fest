@@ -39,7 +39,9 @@ const ManagersManagement: React.FC = () => {
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const managers = useMemo(() => {
-    return globalUsers.filter(u => u.username.toLowerCase() !== 'admin' && u.role === UserRole.MANAGER);
+    return globalUsers.filter(
+      u => u.username.trim().toLowerCase() !== 'admin' && String(u.role || '').trim().toLowerCase() === 'manager'
+    );
   }, [globalUsers]);
 
   const filteredManagers = useMemo(() => {
