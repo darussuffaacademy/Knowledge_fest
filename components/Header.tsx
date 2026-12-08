@@ -1,5 +1,10 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Menu, LogOut, ChevronDown, Sun, Moon, Laptop, Search, X, ArrowLeft, Milestone, Palette, BookText, Database, ShieldCheck, User as UserIcon, ClipboardList, LayoutList, Users, Hash, Medal, Info, Wifi, WifiOff, Home, Layers } from 'lucide-react';
+import {
+  Menu, LogOut, ChevronDown, Sun, Moon, Laptop, Search, X, ArrowLeft,
+  Milestone, Palette, BookText, Database, ShieldCheck, User as UserIcon,
+  ClipboardList, LayoutList, Users, Hash, Medal, Info, Wifi, WifiOff,
+  Home, Layers, Eye, FolderKanban, RefreshCw
+} from 'lucide-react';
 import { User } from '../types';
 import { useFirebase } from '../hooks/useFirebase';
 import { PAGES_WITH_GLOBAL_FILTERS, TABS, TAB_DISPLAY_NAMES } from '../constants';
@@ -34,15 +39,19 @@ const Header: React.FC<HeaderProps> = ({
   const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [isSubNavOpen, setIsSubNavOpen] = useState(false);
+  const [isProgMenuOpen, setIsProgMenuOpen] = useState(false);
 
   const profileRef = useRef<HTMLDivElement>(null);
   const themeRef = useRef<HTMLDivElement>(null);
   const subNavRef = useRef<HTMLDivElement>(null);
+  const progMenuRef = useRef<HTMLDivElement>(null);
   const mobileSearchInputRef = useRef<HTMLInputElement>(null);
 
   const {
     isOnline, globalSearchTerm, setGlobalSearchTerm,
-    activeEdition,
+    isRootAdmin, isReadOnlyPreview, exitReadOnlyPreview,
+    adminActiveTab, programmes, activeProgramme, activeProgrammeId, switchProgramme,
+    syncStatus, lastSavedAt, hasSettingsSubViewPermission,
     dataEntryView, setDataEntryView,
     itemsSubView, setItemsSubView,
     teamsSubView, setTeamsSubView,
@@ -51,16 +60,28 @@ const Header: React.FC<HeaderProps> = ({
     settingsSubView, setSettingsSubView
   } = useFirebase();
 
-  const showGlobalFilters = PAGES_WITH_GLOBAL_FILTERS.includes(pageTitle) || pageTitle === TABS.SCHEDULE;
-  const displayTitle = TAB_DISPLAY_NAMES[pageTitle] || pageTitle;
+  const isAdminConsoleActive = isRootAdmin && !isReadOnlyPreview;
+  const showGlobalFilters = !isAdminConsoleActive && (PAGES_WITH_GLOBAL_FILTERS.includes(pageTitle) || pageTitle === TABS.SCHEDULE);
+  const displayTitle = isAdminConsoleActive ? adminActiveTab : (TAB_DISPLAY_NAMES[pageTitle] || pageTitle);
 
-  const isSearchablePage = [
+  const assignedProgrammes = useMemo(() => {
+    if (!currentUser || isRootAdmin) return programmes;
+    const assignedIds = new Set<string>([
+      ...(currentUser.assignedProgrammeIds || []),
+      ...(currentUser.programmeId ? [currentUser.programmeId] : []),
+    ]);
+    return programmes.filter(
+      p => assignedIds.has(p.id) || (p.assignedManagerIds || []).includes(currentUser.id)
+    );
+  }, [programmes, currentUser, isRootAdmin]);
+
+  const isSearchablePage = !isAdminConsoleActive && [
     TABS.ITEMS, TABS.DATA_ENTRY, TABS.SCHEDULE,
     TABS.SCORING_RESULTS, TABS.POINTS, TABS.GRADE_POINTS,
     TABS.ITEM_TIMER, TABS.JUDGES_MANAGEMENT
   ].includes(pageTitle);
 
-  const hasSubNavigation = [
+  const hasSubNavigation = !isAdminConsoleActive && [
     TABS.DATA_ENTRY, TABS.ITEMS, TABS.TEAMS_CATEGORIES, TABS.GRADE_POINTS, TABS.JUDGES_MANAGEMENT, TABS.GENERAL_SETTINGS
   ].includes(pageTitle);
 
@@ -69,6 +90,7 @@ const Header: React.FC<HeaderProps> = ({
       if (profileRef.current && !profileRef.current.contains(event.target as Node)) setIsProfileOpen(false);
       if (themeRef.current && !themeRef.current.contains(event.target as Node)) setIsThemeMenuOpen(false);
       if (subNavRef.current && !subNavRef.current.contains(event.target as Node)) setIsSubNavOpen(false);
+      if (progMenuRef.current && !progMenuRef.current.contains(event.target as Node)) setIsProgMenuOpen(false);
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
@@ -120,10 +142,10 @@ const Header: React.FC<HeaderProps> = ({
           { id: 'users', label: 'Users & Access', icon: Users, active: settingsSubView === 'users', onClick: () => setSettingsSubView('users') },
           { id: 'instructions', label: 'Instructions', icon: BookText, active: settingsSubView === 'instructions', onClick: () => setSettingsSubView('instructions') },
           { id: 'data', label: 'Continuity', icon: Database, active: settingsSubView === 'data', onClick: () => setSettingsSubView('data') }
-        ];
+        ].filter(opt => hasSettingsSubViewPermission(opt.id));
       default: return [];
     }
-  }, [pageTitle, dataEntryView, itemsSubView, teamsSubView, gradeSubView, judgesSubView, settingsSubView, setDataEntryView, setItemsSubView, setTeamsSubView, setGradeSubView, setJudgesSubView, setSettingsSubView]);
+  }, [pageTitle, dataEntryView, itemsSubView, teamsSubView, gradeSubView, judgesSubView, settingsSubView, setDataEntryView, setItemsSubView, setTeamsSubView, setGradeSubView, setJudgesSubView, setSettingsSubView, hasSettingsSubViewPermission]);
 
   const hasManySubNav = subNavOptions.length > 2;
   const positionClass = isFullHeightTab
@@ -161,23 +183,65 @@ const Header: React.FC<HeaderProps> = ({
               )}
               <h1 onClick={onTitleClick} className="text-base md:text-lg font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight truncate cursor-pointer hover:opacity-80 transition-opacity">{displayTitle}</h1>
 
-              {activeEdition && (
-                <div
-                  onClick={() => setSettingsSubView('details')}
-                  className={`${hasSubNavigation ? 'hidden 2xl:flex' : 'hidden xl:flex'} items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium border border-[#E5DFD8] dark:border-zinc-700 bg-[#FAF8F6] dark:bg-zinc-900 text-[#44403C] dark:text-zinc-300 cursor-pointer hover:bg-[#F2EDE7] dark:hover:bg-zinc-800 transition-colors shrink-0 whitespace-nowrap`}
-                  title="Active Festival Edition • Click to view in Settings"
+              {/* Read-Only Preview Indicator */}
+              {isReadOnlyPreview && (
+                <button
+                  onClick={exitReadOnlyPreview}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-[11px] font-semibold shrink-0 hover:bg-amber-100"
+                  title="Exit Read-Only Workspace Preview and return to Admin Console"
                 >
-                  <Layers size={12} className="text-[#385596] dark:text-blue-400 shrink-0" />
-                  <span>Edition {activeEdition.editionNumber} · {activeEdition.year}</span>
+                  <Eye size={12} />
+                  <span>Read-Only Preview</span>
+                  <span className="underline ml-1">Exit</span>
+                </button>
+              )}
+
+              {/* Active Programme Switcher or Pill */}
+              {!isAdminConsoleActive && activeProgramme && (
+                <div className="relative hidden md:block" ref={progMenuRef}>
+                  <button
+                    type="button"
+                    onClick={() => assignedProgrammes.length > 1 && setIsProgMenuOpen(o => !o)}
+                    className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium border border-[#E5DFD8] dark:border-zinc-700 bg-[#FAF8F6] dark:bg-zinc-900 text-[#44403C] dark:text-zinc-300 shrink-0 whitespace-nowrap ${assignedProgrammes.length > 1 ? 'cursor-pointer hover:bg-[#F2EDE7] dark:hover:bg-zinc-800' : 'cursor-default'}`}
+                    title={assignedProgrammes.length > 1 ? 'Switch Assigned Programme Workspace' : `Active Programme: ${activeProgramme.name}`}
+                  >
+                    <FolderKanban size={12} className="text-[#385596] dark:text-blue-400 shrink-0" />
+                    <span className="max-w-[160px] truncate">{activeProgramme.name}</span>
+                    {assignedProgrammes.length > 1 && <ChevronDown size={11} />}
+                  </button>
+                  {isProgMenuOpen && assignedProgrammes.length > 1 && (
+                    <div className="absolute left-0 mt-2 w-64 bg-white dark:bg-[#141416] border border-[#EAE4DD] dark:border-zinc-800 rounded-2xl shadow-xl py-1.5 z-50">
+                      <p className="px-3.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#8E857E]">Assigned Programmes</p>
+                      {assignedProgrammes.map(p => (
+                        <button
+                          key={p.id}
+                          onClick={async () => { await switchProgramme(p.id); setIsProgMenuOpen(false); }}
+                          className={`w-full flex items-center justify-between px-3.5 py-2 text-xs text-left ${p.id === activeProgrammeId ? 'bg-[#EEF4FF] dark:bg-blue-950/30 text-[#385596] dark:text-blue-300 font-semibold' : 'text-[#44403C] dark:text-zinc-300 hover:bg-[#FAF6F2] dark:hover:bg-white/5'}`}
+                        >
+                          <span className="truncate">{p.name}</span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-stone-100 dark:bg-zinc-800 shrink-0">{p.status}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 
+              {/* Sync State Pill */}
               <div
-                className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border shrink-0 whitespace-nowrap ${isOnline ? 'text-emerald-700 bg-emerald-50/70 border-emerald-200/80 dark:text-emerald-400 dark:bg-emerald-950/30 dark:border-emerald-900' : 'text-rose-700 bg-rose-50/70 border-rose-200/80 dark:text-rose-400 dark:bg-rose-950/30 dark:border-rose-900'}`}
-                title={isOnline ? 'Synced with cloud' : 'Offline mode'}
+                className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border shrink-0 whitespace-nowrap ${
+                  !isOnline || syncStatus === 'offline'
+                    ? 'text-rose-700 bg-rose-50/70 border-rose-200/80 dark:text-rose-400 dark:bg-rose-950/30 dark:border-rose-900'
+                    : syncStatus === 'saving'
+                    ? 'text-amber-700 bg-amber-50/70 border-amber-200/80 dark:text-amber-400 dark:bg-amber-950/30 dark:border-amber-900'
+                    : 'text-emerald-700 bg-emerald-50/70 border-emerald-200/80 dark:text-emerald-400 dark:bg-emerald-950/30 dark:border-emerald-900'
+                }`}
+                title={lastSavedAt ? `Last saved: ${new Date(lastSavedAt).toLocaleTimeString()}` : 'Cloud synchronization status'}
               >
-                {isOnline ? <Wifi size={11} /> : <WifiOff size={11} />}
-                <span className="hidden xl:inline">{isOnline ? 'Synced' : 'Offline'}</span>
+                {!isOnline ? <WifiOff size={11} /> : syncStatus === 'saving' ? <RefreshCw size={11} className="animate-spin" /> : <Wifi size={11} />}
+                <span className="hidden xl:inline">
+                  {!isOnline ? 'Offline' : syncStatus === 'saving' ? 'Saving...' : 'Synced'}
+                </span>
               </div>
             </div>
 

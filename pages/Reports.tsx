@@ -18,7 +18,7 @@ const CountBadge = ({ count, label = '' }: { count: number; label?: string }) =>
 );
 
 const ReportsPage: React.FC = () => {
-  const { state, globalFilters } = useFirebase();
+  const { state, globalFilters, hasActionPermission } = useFirebase();
   const [reportContent, setReportContent] = useState<{ title: string; content: string; isSearchable: boolean; hideHeader?: boolean; hideFooter?: boolean } | null>(null);
   const [isPaginated, setIsPaginated] = useState(true);
   const [showEnrollmentMarks, setShowEnrollmentMarks] = useState(true);
@@ -2653,6 +2653,15 @@ const ReportsPage: React.FC = () => {
     </div>,
     document.body
   );
+
+  if (!hasActionPermission('export')) {
+    return (
+      <div className="p-8 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-center max-w-xl mx-auto my-8">
+        <h3 className="text-lg font-bold text-rose-700 dark:text-rose-300">Report Export Restricted</h3>
+        <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">Admin governance has disabled export & report generation permissions for your manager account.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

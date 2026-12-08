@@ -141,7 +141,7 @@ const PosterCanvas: React.FC<{
 
 // --- Main Page Component ---
 const CreativeStudio: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
-    const { state, updateCustomBackgrounds } = useFirebase();
+    const { state, updateCustomBackgrounds, hasActionPermission } = useFirebase();
     const [selectedItemId, setSelectedItemId] = useState<string>('');
     const [selectedBgUrl, setSelectedBgUrl] = useState<string | null>(null);
     const [selectedFont, setSelectedFont] = useState<string>('EnglishSecondary');
@@ -391,7 +391,7 @@ const CreativeStudio: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
                     </div>
                     
                     <button 
-                        disabled={!selectedItemId || isDownloading}
+                        disabled={!selectedItemId || isDownloading || !hasActionPermission('export')}
                         onClick={handleDownload} 
                         className="bg-amazio-primary text-white px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] shadow-xl shadow-amazio-primary/20 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-30 flex items-center justify-center gap-2 shrink-0"
                     >

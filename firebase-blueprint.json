@@ -1,0 +1,112 @@
+{
+  "entities": {
+    "Programme": {
+      "title": "Programme",
+      "description": "Independent festival programme workspace with manager assignment, status lifecycle, and continuity metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 200 },
+        "editionNumber": { "type": "number" },
+        "editionYear": { "type": "string", "maxLength": 20 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["Draft", "Active", "Paused", "Completed", "Archived"] },
+        "continuityStatus": { "type": "string", "enum": ["Healthy", "Attention Needed", "Paused", "Handover Pending", "Archived"] },
+        "assignedManagerIds": { "type": "array" },
+        "assignedManagerEmails": { "type": "array" },
+        "assignedOperatorEmails": { "type": "array" },
+        "primaryManagerId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "lastActivityAt": { "type": "string" },
+        "lastSavedAt": { "type": "string" },
+        "lastActivitySummary": { "type": "string", "maxLength": 500 },
+        "continuityNotes": { "type": "array" },
+        "activityHistory": { "type": "array" }
+      },
+      "required": ["id", "name", "status", "assignedManagerIds", "assignedManagerEmails", "createdAt", "updatedAt"]
+    },
+    "ProgrammeDataBlock": {
+      "title": "ProgrammeDataBlock",
+      "description": "Programme-scoped data document stored inside /programmes/{programmeId}/data/{docId}.",
+      "type": "object",
+      "properties": {
+        "programmeId": { "type": "string", "maxLength": 128 },
+        "value": { "type": "object" },
+        "updatedAt": { "type": "string" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["programmeId", "value"]
+    },
+    "ProgrammeBackup": {
+      "title": "ProgrammeBackup",
+      "description": "Programme-scoped backup snapshot for continuity and pre-reset/pre-restore recovery.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "programmeId": { "type": "string", "maxLength": 128 },
+        "programmeName": { "type": "string", "maxLength": 200 },
+        "label": { "type": "string", "maxLength": 200 },
+        "type": { "type": "string", "enum": ["manual", "pre_restore", "pre_reset", "auto"] },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string" },
+        "snapshot": { "type": "object" }
+      },
+      "required": ["id", "programmeId", "programmeName", "type", "createdBy", "createdAt", "snapshot"]
+    },
+    "RoleTemplate": {
+      "title": "RoleTemplate",
+      "description": "Reusable manager permission template managed by Admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 500 },
+        "permissions": { "type": "object" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "name", "permissions"]
+    },
+    "AuditLogEntry": {
+      "title": "AuditLogEntry",
+      "description": "Immutable audit record capturing programme, ownership, permission, and data actions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "actor": { "type": "string", "maxLength": 128 },
+        "actorId": { "type": "string", "maxLength": 128 },
+        "actorRole": { "type": "string", "maxLength": 64 },
+        "programmeId": { "type": "string", "maxLength": 128 },
+        "programmeName": { "type": "string", "maxLength": 200 },
+        "action": { "type": "string", "maxLength": 100 },
+        "affectedRecord": { "type": "string", "maxLength": 300 },
+        "timestamp": { "type": "string" },
+        "metadata": { "type": "object" }
+      },
+      "required": ["id", "actor", "actorRole", "programmeId", "action", "affectedRecord", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/programmes/{programmeId}": {
+      "schema": { "$ref": "#/entities/Programme" },
+      "description": "Master registry of isolated festival programme workspaces."
+    },
+    "/programmes/{programmeId}/data/{docId}": {
+      "schema": { "$ref": "#/entities/ProgrammeDataBlock" },
+      "description": "Strictly isolated programme-scoped collections and settings documents."
+    },
+    "/programmes/{programmeId}/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/ProgrammeBackup" },
+      "description": "Programme-scoped backup and recovery snapshots."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogEntry" },
+      "description": "Append-only system and programme audit trail."
+    },
+    "/role_templates/{templateId}": {
+      "schema": { "$ref": "#/entities/RoleTemplate" },
+      "description": "Admin-managed role permission templates for managers."
+    }
+  }
+}

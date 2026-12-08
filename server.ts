@@ -60,16 +60,25 @@ async function startServer() {
 
   app.use(express.json({ limit: '10mb' }));
 
+  app.get('/api/health', (_req, res) => {
+    res.json({ status: 'ok', service: 'amazio-multi-programme-server' });
+  });
+
   // Server-side route for schedule generation (Gemini AI + Algorithmic Orchestrator)
   app.post('/api/generate-schedule', async (req, res) => {
     try {
       const { 
+        programmeId = '',
         eventDays = [], 
         eventStages = [], 
         eventTimes = [], 
         items = [],
         startTime = '' 
       } = req.body;
+
+      if (programmeId && (typeof programmeId !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(programmeId))) {
+        return res.status(400).json({ error: 'Invalid programmeId supplied.' });
+      }
 
       if (!Array.isArray(items) || items.length === 0) {
         return res.status(400).json({ error: 'No items registered to schedule.' });

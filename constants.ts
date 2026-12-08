@@ -1,5 +1,5 @@
 import { Settings, Users, ClipboardList, Medal, Gavel } from 'lucide-react';
-import { Result, UserRole } from './types';
+import { Result, UserRole, ManagerActionPermissions, ManagerPermissionAction, RoleTemplate } from './types';
 
 export const TABS = {
   LANDING: 'Home',
@@ -19,6 +19,145 @@ export const TABS = {
   CREATIVE_STUDIO: 'E-Poster & Certificate',
   PARTICIPANT_PORTAL: 'Participant Portal',
 };
+
+export const ADMIN_TABS = {
+  OVERVIEW: 'Admin Overview',
+  MANAGERS: 'Managers Management',
+  PROGRAMMES: 'Programmes Management',
+  PARTICIPANTS_OWNERSHIP: 'Participants & Ownership',
+  ACCESS_PERMISSIONS: 'Access & Permissions',
+  MANAGER_CONTINUITY: 'Manager Continuity',
+  AUDIT_LOGS: 'Activity & Audit Logs',
+  BACKUP_RESTORE: 'Backup & Restore',
+  SYSTEM_SETTINGS: 'System Settings',
+} as const;
+
+export const ADMIN_SIDEBAR_GROUPS = [
+  {
+    title: 'Governance',
+    tabs: [
+      ADMIN_TABS.OVERVIEW,
+      ADMIN_TABS.MANAGERS,
+      ADMIN_TABS.PROGRAMMES,
+      ADMIN_TABS.PARTICIPANTS_OWNERSHIP,
+    ],
+  },
+  {
+    title: 'Security & Continuity',
+    tabs: [
+      ADMIN_TABS.ACCESS_PERMISSIONS,
+      ADMIN_TABS.MANAGER_CONTINUITY,
+      ADMIN_TABS.AUDIT_LOGS,
+      ADMIN_TABS.BACKUP_RESTORE,
+      ADMIN_TABS.SYSTEM_SETTINGS,
+    ],
+  },
+];
+
+export const MANAGER_PERMISSION_ACTIONS: { key: ManagerPermissionAction; label: string; description: string }[] = [
+  { key: 'view', label: 'View', description: 'Access assigned workspace views and registries' },
+  { key: 'create', label: 'Create', description: 'Add teams, categories, items, participants, and judges' },
+  { key: 'edit', label: 'Edit', description: 'Modify registrations, schedules, and programme configurations' },
+  { key: 'delete', label: 'Delete', description: 'Remove entries or execute programme-scoped resets' },
+  { key: 'export', label: 'Export', description: 'Generate reports, certificates, posters, and backups' },
+  { key: 'declare', label: 'Declare', description: 'Publish official item results to leaderboard and portal' },
+  { key: 'unlock', label: 'Unlock', description: 'Reopen declared results for mark adjustments' },
+  { key: 'manage', label: 'Manage', description: 'Configure programme settings, instructions, and operators' },
+];
+
+export const ALL_MANAGER_WORKSPACE_TABS = [
+  TABS.DASHBOARD,
+  TABS.PROJECTOR,
+  TABS.GENERAL_SETTINGS,
+  TABS.TEAMS_CATEGORIES,
+  TABS.ITEMS,
+  TABS.DATA_ENTRY,
+  TABS.GRADE_POINTS,
+  TABS.JUDGES_MANAGEMENT,
+  TABS.SCHEDULE,
+  TABS.ITEM_TIMER,
+  TABS.SCORING_RESULTS,
+  TABS.POINTS,
+  TABS.REPORTS,
+  TABS.CREATIVE_STUDIO,
+  TABS.PARTICIPANT_PORTAL,
+];
+
+export const DEFAULT_MANAGER_ACTION_PERMISSIONS: ManagerActionPermissions = {
+  visibleTabs: [...ALL_MANAGER_WORKSPACE_TABS],
+  allowSettingsAccess: true,
+  allowedSettingsSubViews: ['details', 'display', 'users', 'instructions', 'data'],
+  actions: {
+    view: true,
+    create: true,
+    edit: true,
+    delete: true,
+    export: true,
+    declare: true,
+    unlock: true,
+    manage: true,
+  },
+  templateId: 'tpl_full_director',
+};
+
+export const DEFAULT_ROLE_TEMPLATES: RoleTemplate[] = [
+  {
+    id: 'tpl_full_director',
+    name: 'Full Programme Director',
+    description: 'Complete workspace access including settings, declarations, exports, and programme-scoped reset.',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    permissions: {
+      visibleTabs: [...ALL_MANAGER_WORKSPACE_TABS],
+      allowSettingsAccess: true,
+      allowedSettingsSubViews: ['details', 'display', 'users', 'instructions', 'data'],
+      actions: { view: true, create: true, edit: true, delete: true, export: true, declare: true, unlock: true, manage: true },
+    },
+  },
+  {
+    id: 'tpl_ops_coordinator',
+    name: 'Operations Coordinator',
+    description: 'Manage participants, schedules, scoring, and reports without destructive deletion or settings admin.',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    permissions: {
+      visibleTabs: [
+        TABS.DASHBOARD, TABS.PROJECTOR, TABS.TEAMS_CATEGORIES, TABS.ITEMS,
+        TABS.DATA_ENTRY, TABS.GRADE_POINTS, TABS.JUDGES_MANAGEMENT, TABS.SCHEDULE,
+        TABS.ITEM_TIMER, TABS.SCORING_RESULTS, TABS.POINTS, TABS.REPORTS, TABS.CREATIVE_STUDIO,
+      ],
+      allowSettingsAccess: false,
+      allowedSettingsSubViews: [],
+      actions: { view: true, create: true, edit: true, delete: false, export: true, declare: true, unlock: false, manage: false },
+    },
+  },
+  {
+    id: 'tpl_stage_host',
+    name: 'Stage & Results Lead',
+    description: 'Focused on live stage timing, scoring, declarations, points, and projector broadcasts.',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    permissions: {
+      visibleTabs: [TABS.DASHBOARD, TABS.PROJECTOR, TABS.SCHEDULE, TABS.ITEM_TIMER, TABS.SCORING_RESULTS, TABS.POINTS, TABS.REPORTS],
+      allowSettingsAccess: false,
+      allowedSettingsSubViews: [],
+      actions: { view: true, create: false, edit: true, delete: false, export: true, declare: true, unlock: false, manage: false },
+    },
+  },
+  {
+    id: 'tpl_auditor_readonly',
+    name: 'Read-Only Observer',
+    description: 'View dashboard, schedules, points, and export reports without modifying programme records.',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    permissions: {
+      visibleTabs: [TABS.DASHBOARD, TABS.PROJECTOR, TABS.SCHEDULE, TABS.POINTS, TABS.REPORTS],
+      allowSettingsAccess: false,
+      allowedSettingsSubViews: [],
+      actions: { view: true, create: false, edit: false, delete: false, export: true, declare: false, unlock: false, manage: false },
+    },
+  },
+];
 
 // Search keywords for sub-pages and deep content
 export const TAB_SEARCH_INDEX: { [key: string]: string[] } = {

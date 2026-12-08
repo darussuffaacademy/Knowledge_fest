@@ -1,11 +1,159 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Allow public read for all festival data (Settings, Results, Schedule, etc.)
-    // Restrict write operations to authenticated users only
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email != null;
+    }
+
+    function callerEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Root Admin account gate (handle 'Admin' -> admin@artfest.com)
+    function isAdmin() {
+      return isSignedIn() && callerEmail() == 'admin@artfest.com';
+    }
+
+    function isProgrammeManager(programmeId) {
+      return isSignedIn()
+        && isValidId(programmeId)
+        && exists(/databases/$(database)/documents/programmes/$(programmeId))
+        && callerEmail() in get(/databases/$(database)/documents/programmes/$(programmeId)).data.assignedManagerEmails
+        && !(callerEmail() in get(/databases/$(database)/documents/programmes/$(programmeId)).data.get('suspendedEmails', []));
+    }
+
+    function isProgrammeOperator(programmeId) {
+      return isSignedIn()
+        && isValidId(programmeId)
+        && exists(/databases/$(database)/documents/programmes/$(programmeId))
+        && callerEmail() in get(/databases/$(database)/documents/programmes/$(programmeId)).data.get('assignedOperatorEmails', [])
+        && !(callerEmail() in get(/databases/$(database)/documents/programmes/$(programmeId)).data.get('suspendedEmails', []));
+    }
+
+    function isProgrammeMember(programmeId) {
+      return isAdmin() || isProgrammeManager(programmeId) || isProgrammeOperator(programmeId);
+    }
+
+    function isProgrammeEditable(programmeId) {
+      return isAdmin() || (
+        (isProgrammeManager(programmeId) || isProgrammeOperator(programmeId))
+        && get(/databases/$(database)/documents/programmes/$(programmeId)).data.status != 'Archived'
+      );
+    }
+
+    function isValidProgrammeDoc(data, programmeId) {
+      return data.keys().hasAll(['id', 'name', 'status', 'assignedManagerIds', 'assignedManagerEmails', 'createdAt', 'updatedAt'])
+        && data.id == programmeId
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.status in ['Draft', 'Active', 'Paused', 'Completed', 'Archived']
+        && data.assignedManagerIds is list && data.assignedManagerIds.size() <= 50
+        && data.assignedManagerEmails is list && data.assignedManagerEmails.size() <= 50;
+    }
+
+    // --- Isolated Programme Workspaces ---
+    match /programmes/{programmeId} {
+      allow get: if isSignedIn() && isValidId(programmeId) && (
+        isAdmin()
+        || callerEmail() in resource.data.assignedManagerEmails
+        || callerEmail() in resource.data.get('assignedOperatorEmails', [])
+      );
+      allow list: if isSignedIn() && (
+        isAdmin()
+        || callerEmail() in resource.data.assignedManagerEmails
+        || callerEmail() in resource.data.get('assignedOperatorEmails', [])
+      );
+      allow create: if isAdmin() && isValidId(programmeId) && isValidProgrammeDoc(request.resource.data, programmeId);
+      allow delete: if isAdmin() && isValidId(programmeId);
+      allow update: if isValidId(programmeId)
+        && isValidProgrammeDoc(request.resource.data, programmeId)
+        && (
+          isAdmin()
+          || (
+            isProgrammeManager(programmeId)
+            && resource.data.status != 'Archived'
+            && request.resource.data.status == resource.data.status
+            && request.resource.data.assignedManagerIds == resource.data.assignedManagerIds
+            && request.resource.data.assignedManagerEmails == resource.data.assignedManagerEmails
+            && request.resource.data.primaryManagerId == resource.data.primaryManagerId
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'name', 'description', 'editionNumber', 'editionYear', 'updatedAt',
+              'lastActivityAt', 'lastSavedAt', 'lastActivitySummary', 'activityHistory',
+              'assignedOperatorEmails', 'continuityStatus'
+            ])
+          )
+        );
+
+      // Isolated Programme Data Documents
+      match /data/{docId} {
+        allow get, list: if isValidId(docId) && isProgrammeMember(programmeId);
+        allow create, update: if isValidId(docId)
+          && isProgrammeEditable(programmeId)
+          && request.resource.data.keys().hasAll(['value'])
+          && (
+            !('programmeId' in request.resource.data)
+            || request.resource.data.programmeId == programmeId
+          );
+        allow delete: if isValidId(docId) && (isAdmin() || isProgrammeManager(programmeId));
+      }
+
+      // Isolated Programme Backups
+      match /backups/{backupId} {
+        allow get, list: if isValidId(backupId) && (isAdmin() || isProgrammeManager(programmeId));
+        allow create: if isValidId(backupId)
+          && (isAdmin() || isProgrammeManager(programmeId))
+          && request.resource.data.keys().hasAll(['id', 'programmeId', 'programmeName', 'type', 'createdBy', 'createdAt', 'snapshot'])
+          && request.resource.data.programmeId == programmeId;
+        allow update: if isAdmin() && isValidId(backupId);
+        allow delete: if isAdmin() && isValidId(backupId);
+      }
+    }
+
+    // --- Immutable Audit Logs ---
+    match /audit_logs/{logId} {
+      allow get, list: if isSignedIn() && (
+        isAdmin()
+        || (resource.data.programmeId != 'global' && isProgrammeManager(resource.data.programmeId))
+      );
+      allow create: if isSignedIn()
+        && isValidId(logId)
+        && request.resource.data.keys().hasAll(['id', 'actor', 'actorRole', 'programmeId', 'action', 'affectedRecord', 'timestamp'])
+        && request.resource.data.id == logId
+        && request.resource.data.actor is string && request.resource.data.actor.size() > 0 && request.resource.data.actor.size() <= 128
+        && request.resource.data.programmeId is string && request.resource.data.programmeId.size() > 0 && request.resource.data.programmeId.size() <= 128
+        && request.resource.data.action is string && request.resource.data.action.size() > 0 && request.resource.data.action.size() <= 100
+        && (isAdmin() || isProgrammeMember(request.resource.data.programmeId));
+      allow update, delete: if false;
+    }
+
+    // --- Admin Role Templates ---
+    match /role_templates/{templateId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin() && isValidId(templateId);
+    }
+
+    // --- Legacy & Global Public Showcase / Auth Registry ---
     match /artfest_v2/{docId} {
-      allow read: if true;
-      allow write: if request.auth != null;
+      // Users registry & global security settings require auth; global security settings Admin-only
+      allow read: if docId == 'settings_security'
+        ? isAdmin()
+        : (docId == 'users' || docId == 'roleTemplates' || docId == 'auditLogs' ? isSignedIn() : true);
+
+      // Admin controls global users, roleTemplates, security, editions, and legacy migration
+      allow write: if isAdmin()
+        || (
+          isSignedIn()
+          && !(docId in ['users', 'roleTemplates', 'settings_security', 'programmes', 'auditLogs'])
+          && !exists(/databases/$(database)/documents/programmes/prog_default)
+        );
     }
   }
 }

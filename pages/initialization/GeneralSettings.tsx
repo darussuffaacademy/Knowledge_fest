@@ -567,8 +567,14 @@ const GeneralSettings: React.FC = () => {
         state, updateSettings, updateCustomFonts, updateGeneralCustomFonts, 
         addUser, updateUser, deleteUser, updatePermissions, updateInstruction, 
         backupData, restoreData, resetSystem, settingsSubView: activeTab,
-        activeEditionId, activeEdition, editions, switchEdition, createEdition, updateEdition, deleteEdition, currentUser
+        activeEditionId, activeEdition, editions, switchEdition, createEdition, updateEdition, deleteEdition, currentUser,
+        activeProgramme, activeProgrammeId, resetProgrammeData, exportProgrammeJson, importProgrammeJson,
+        hasActionPermission, hasSettingsSubViewPermission, isReadOnlyPreview
     } = useFirebase();
+    const [showProgResetModal, setShowProgResetModal] = useState(false);
+    const [progResetConfirmName, setProgResetConfirmName] = useState('');
+    const [progResetStatus, setProgResetStatus] = useState<string | null>(null);
+    const [isResettingProg, setIsResettingProg] = useState(false);
     const restoreInputRef = useRef<HTMLInputElement>(null);
     const [isEditingInst, setIsEditingInst] = useState(false);
     const [instData, setInstData] = useState(state?.settings.institutionDetails || { name: '', address: '', email: '', contactNumber: '', description: '', logoUrl: '' });
@@ -1427,6 +1433,14 @@ const GeneralSettings: React.FC = () => {
     };
 
     const renderTabContent = () => {
+        if (!hasSettingsSubViewPermission(activeTab)) {
+            return (
+                <div className="p-8 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-center">
+                    <h3 className="text-lg font-bold text-rose-700 dark:text-rose-300">Settings Section Restricted</h3>
+                    <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">Admin governance has restricted access to this Settings sub-section for your manager account.</p>
+                </div>
+            );
+        }
         switch(activeTab) {
             case 'details':
                 return (
@@ -2350,15 +2364,16 @@ const GeneralSettings: React.FC = () => {
                                     <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800/40 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mb-5">
                                         <FileDown size={24} />
                                     </div>
-                                    <h3 className="text-xl font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight">Snapshot State</h3>
-                                    <p className="text-xs text-[#6B645E] dark:text-zinc-400 mt-2 leading-relaxed">Generate a comprehensive JSON archive containing all current configurations, participants, and scoring data.</p>
+                                    <h3 className="text-xl font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight">Programme Snapshot</h3>
+                                    <p className="text-xs text-[#6B645E] dark:text-zinc-400 mt-2 leading-relaxed">Generate an isolated JSON backup archive containing only <strong>{activeProgramme?.name || 'the active programme'}</strong>.</p>
                                 </div>
                                 <div className="p-6 pt-2 mt-auto">
                                     <button 
-                                        onClick={backupData}
-                                        className="w-full py-2.5 px-5 bg-[#385596] hover:bg-[#2E467D] text-white rounded-full font-medium text-xs shadow-xs active:scale-95 transition-all flex items-center justify-center gap-2"
+                                        disabled={!hasActionPermission('export')}
+                                        onClick={() => activeProgrammeId ? exportProgrammeJson(activeProgrammeId) : backupData()}
+                                        className="w-full py-2.5 px-5 bg-[#385596] hover:bg-[#2E467D] text-white rounded-full font-medium text-xs shadow-xs active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-40"
                                     >
-                                        <Download size={15}/> Export Production Data
+                                        <Download size={15}/> Export Programme JSON
                                     </button>
                                 </div>
                             </div>
@@ -2369,8 +2384,8 @@ const GeneralSettings: React.FC = () => {
                                     <div className="w-12 h-12 rounded-xl bg-[#EEF4FF] dark:bg-blue-900/20 border border-[#D4E2F7] dark:border-blue-800/40 flex items-center justify-center text-[#385596] dark:text-blue-400 mb-5">
                                         <RefreshCw size={22} />
                                     </div>
-                                    <h3 className="text-xl font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight">System Restore</h3>
-                                    <p className="text-xs text-[#6B645E] dark:text-zinc-400 mt-2 leading-relaxed">Overwrite the existing database with data from a previously generated snapshot. <span className="text-[#385596] dark:text-blue-400 font-semibold">This action is irreversible.</span></p>
+                                    <h3 className="text-xl font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight">Programme Restore</h3>
+                                    <p className="text-xs text-[#6B645E] dark:text-zinc-400 mt-2 leading-relaxed">Restore data for <strong>{activeProgramme?.name || 'this programme'}</strong> from a backup file. Cross-programme files are blocked.</p>
                                 </div>
                                 <div className="p-6 pt-2 mt-auto">
                                     <input 
@@ -2378,47 +2393,61 @@ const GeneralSettings: React.FC = () => {
                                         ref={restoreInputRef} 
                                         className="hidden" 
                                         accept=".json" 
-                                        onChange={e => {
-                                            if (e.target.files?.[0]) {
-                                                if (confirm("CRITICAL WARNING: This will DELETE all current data and replace it with the selected backup. Proceed?")) {
-                                                    restoreData(e.target.files[0]);
-                                                }
+                                        onChange={async e => {
+                                            const file = e.target.files?.[0];
+                                            if (!file) return;
+                                            if (activeProgrammeId) {
+                                                const res = await importProgrammeJson(activeProgrammeId, file);
+                                                setProgResetStatus(res.ok ? `Restored backup into "${activeProgramme?.name}". A pre-restore snapshot was saved automatically.` : (res.error || 'Import rejected.'));
+                                            } else {
+                                                restoreData(file);
                                             }
+                                            e.target.value = '';
                                         }}
                                     />
                                     <button 
+                                        disabled={isReadOnlyPreview || !hasActionPermission('manage')}
                                         onClick={() => (restoreInputRef.current as any)?.click()}
-                                        className="w-full py-2.5 px-5 border border-[#C7D8F5] dark:border-blue-900/40 bg-[#EEF4FF] dark:bg-blue-950/20 text-[#385596] dark:text-blue-300 rounded-full font-medium text-xs hover:bg-[#E1ECFF] dark:hover:bg-blue-900/30 active:scale-95 transition-all flex items-center justify-center gap-2"
+                                        className="w-full py-2.5 px-5 border border-[#C7D8F5] dark:border-blue-900/40 bg-[#EEF4FF] dark:bg-blue-950/20 text-[#385596] dark:text-blue-300 rounded-full font-medium text-xs hover:bg-[#E1ECFF] dark:hover:bg-blue-900/30 active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-40"
                                     >
-                                        <Upload size={15}/> Upload Snapshot
+                                        <Upload size={15}/> Upload Programme Backup
                                     </button>
                                 </div>
                             </div>
 
-                            {/* Reset Section */}
+                            {/* Programme-Scoped Reset Section */}
                             <div className="group relative flex flex-col h-full bg-white dark:bg-[#121412] rounded-2xl border border-[#EAE4DD] dark:border-zinc-800 shadow-soft-card overflow-hidden">
                                 <div className="p-6 pb-4">
                                     <div className="w-12 h-12 rounded-xl bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800/40 flex items-center justify-center text-rose-600 dark:text-rose-400 mb-5">
                                         <Trash2 size={22} />
                                     </div>
-                                    <h3 className="text-xl font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight">Factory Reset</h3>
-                                    <p className="text-xs text-[#6B645E] dark:text-zinc-400 mt-2 leading-relaxed">Wipe all competition data, user accounts, and media assets. Revert the terminal to its initial empty state.</p>
+                                    <h3 className="text-xl font-bold font-serif text-amazio-primary dark:text-rose-500 tracking-tight">Reset Active Programme</h3>
+                                    <p className="text-xs text-[#6B645E] dark:text-zinc-400 mt-2 leading-relaxed">
+                                        Reset only records inside <strong>{activeProgramme?.name || 'this programme'}</strong>. Automatically saves a recoverable Trash backup and never deletes users or other programmes.
+                                    </p>
                                 </div>
                                 <div className="p-6 pt-2 mt-auto">
                                     <button 
-                                        onClick={resetSystem}
-                                        className="w-full py-2.5 px-5 bg-rose-600 text-white rounded-full font-medium text-xs shadow-xs hover:bg-rose-700 active:scale-95 transition-all flex items-center justify-center gap-2"
+                                        disabled={isReadOnlyPreview || !hasActionPermission('delete')}
+                                        onClick={() => { setProgResetConfirmName(''); setShowProgResetModal(true); }}
+                                        className="w-full py-2.5 px-5 bg-rose-600 text-white rounded-full font-medium text-xs shadow-xs hover:bg-rose-700 active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-40"
                                     >
-                                        <ShieldAlert size={15}/> Purge All Data
+                                        <ShieldAlert size={15}/> Reset Programme Data
                                     </button>
                                 </div>
                             </div>
                         </div>
 
+                        {progResetStatus && (
+                            <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs font-medium text-emerald-800 dark:text-emerald-300 text-center">
+                                {progResetStatus}
+                            </div>
+                        )}
+
                         {/* Safety Disclaimer */}
                         <div className="flex items-center justify-center gap-2 py-2">
                             <AlertTriangle size={14} className="text-amber-500" />
-                            <span className="text-xs font-medium text-[#78716C]">Security: This operation requires manager authorization</span>
+                            <span className="text-xs font-medium text-[#78716C]">Isolation Guarantee: Programme-scoped resets preserve global user accounts and all other managers' programmes.</span>
                         </div>
                     </div>
                 );
@@ -2783,6 +2812,61 @@ const GeneralSettings: React.FC = () => {
                                 </button>
                             </div>
                         </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Programme-Scoped Reset Confirmation Modal */}
+            {showProgResetModal && (
+                <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+                    <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#141416] border border-rose-200 dark:border-rose-900/60 p-6 shadow-2xl space-y-4">
+                        <h3 className="text-lg font-bold text-rose-600 dark:text-rose-400">
+                            Confirm Reset: {activeProgramme?.name || 'Active Programme'}
+                        </h3>
+                        <p className="text-xs text-[#57534E] dark:text-zinc-300 leading-relaxed">
+                            This resets only records belonging to <strong>{activeProgramme?.name || 'the active programme'}</strong>. A recoverable Trash backup snapshot will be archived automatically before clearing, and global user accounts or other programmes remain completely untouched.
+                        </p>
+                        <div>
+                            <label className="block text-[11px] font-semibold text-[#44403C] dark:text-zinc-300 mb-1">
+                                Type exact programme name to confirm: <span className="font-mono text-rose-600">{activeProgramme?.name}</span>
+                            </label>
+                            <input
+                                type="text"
+                                value={progResetConfirmName}
+                                onChange={e => setProgResetConfirmName(e.target.value)}
+                                placeholder={activeProgramme?.name || ''}
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF6F2] dark:bg-zinc-900 border border-[#EAE4DD] dark:border-zinc-800 text-sm outline-none focus:border-rose-500"
+                            />
+                        </div>
+                        <div className="flex justify-end gap-2 pt-2">
+                            <button
+                                type="button"
+                                onClick={() => setShowProgResetModal(false)}
+                                className="px-4 py-2 rounded-full border border-[#EAE4DD] dark:border-zinc-700 text-xs font-semibold"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                disabled={isResettingProg || !activeProgrammeId || progResetConfirmName.trim() !== (activeProgramme?.name || '').trim()}
+                                onClick={async () => {
+                                    if (!activeProgrammeId) return;
+                                    setIsResettingProg(true);
+                                    try {
+                                        const res = await resetProgrammeData(activeProgrammeId, progResetConfirmName.trim());
+                                        if (res.ok) {
+                                            setShowProgResetModal(false);
+                                            setProgResetStatus(`Programme "${activeProgramme?.name}" was reset cleanly. Pre-Reset Trash Backup saved (${res.backupId}).`);
+                                        }
+                                    } finally {
+                                        setIsResettingProg(false);
+                                    }
+                                }}
+                                className="px-5 py-2 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold disabled:opacity-40"
+                            >
+                                {isResettingProg ? 'Resetting...' : 'Reset Programme'}
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { TABS, SIDEBAR_GROUPS } from './constants';
 import { useFirebase } from './hooks/useFirebase';
 import { UserRole } from './types';
+import { Eye, FolderLock, LogOut, ShieldAlert } from 'lucide-react';
 
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
@@ -20,6 +21,7 @@ import InstructionDisplay from './components/InstructionDisplay';
 import FloatingNavRail from './components/FloatingNavRail';
 import GlobalFontManager from './components/GlobalFontManager';
 import AmbientBackground from './components/AmbientBackground';
+import AdminConsole from './pages/admin/AdminConsole';
 
 import GeneralSettings from './pages/initialization/GeneralSettings';
 import TeamsAndCategories from './pages/initialization/TeamsAndCategories';
@@ -29,11 +31,12 @@ import JudgesManagement from './pages/initialization/JudgesManagement';
 
 type Theme = 'light' | 'dark' | 'system';
 
-const parseLocationFromUrl = (): { tab: string; chest: string } => {
-  if (typeof window === 'undefined') return { tab: TABS.LANDING, chest: '' };
+const parseLocationFromUrl = (): { tab: string; chest: string; urlProgrammeId: string } => {
+  if (typeof window === 'undefined') return { tab: TABS.LANDING, chest: '', urlProgrammeId: '' };
   const rawHash = decodeURIComponent(window.location.hash.substring(1));
   const searchParams = new URLSearchParams(window.location.search);
   let chest = searchParams.get('chest') || searchParams.get('participant');
+  let urlProgrammeId = searchParams.get('programmeId') || '';
   let tab = rawHash;
 
   if (rawHash.includes('?')) {
@@ -42,6 +45,9 @@ const parseLocationFromUrl = (): { tab: string; chest: string } => {
     const hashParams = new URLSearchParams(queryPart);
     if (!chest) {
       chest = hashParams.get('chest') || hashParams.get('participant');
+    }
+    if (!urlProgrammeId) {
+      urlProgrammeId = hashParams.get('programmeId') || '';
     }
   } else if (rawHash.startsWith('p/')) {
     tab = TABS.PARTICIPANT_PORTAL;
@@ -56,20 +62,22 @@ const parseLocationFromUrl = (): { tab: string; chest: string } => {
     tab.toLowerCase() === 'portal' ||
     tab === TABS.PARTICIPANT_PORTAL
   ) {
-    return { tab: TABS.PARTICIPANT_PORTAL, chest: chest || '' };
+    return { tab: TABS.PARTICIPANT_PORTAL, chest: chest || '', urlProgrammeId };
   }
   if (chest && (!tab || tab === TABS.LANDING)) {
-    return { tab: TABS.PARTICIPANT_PORTAL, chest };
+    return { tab: TABS.PARTICIPANT_PORTAL, chest, urlProgrammeId };
   }
   if (tab && Object.values(TABS).includes(tab)) {
-    return { tab, chest: chest || '' };
+    return { tab, chest: chest || '', urlProgrammeId };
   }
-  return { tab: TABS.LANDING, chest: '' };
+  return { tab: TABS.LANDING, chest: '', urlProgrammeId };
 };
 
 const App: React.FC = () => {
   const {
     state, currentUser, loading, logout, hasPermission,
+    isRootAdmin, isDeactivatedUser, isReadOnlyPreview, exitReadOnlyPreview,
+    activeProgrammeId, activeProgramme, switchProgramme,
     dataEntryView, setDataEntryView,
     itemsSubView, setItemsSubView,
     teamsSubView, setTeamsSubView,
@@ -81,13 +89,15 @@ const App: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<string>(() => parseLocationFromUrl().tab);
   const [chestParam, setChestParam] = useState<string>(() => parseLocationFromUrl().chest || '');
+  const [isolationAlert, setIsolationAlert] = useState<string | null>(null);
 
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
   const lastScrollY = useRef(0);
   const mainContentRef = useRef<HTMLElement>(null);
   const lastWidth = useRef(window.innerWidth);
 
-  const isProjectorMode = activeTab === TABS.PROJECTOR;
+  const isAdminConsoleActive = isRootAdmin && !isReadOnlyPreview && !!currentUser && activeTab !== TABS.LANDING && activeTab !== TABS.PARTICIPANT_PORTAL;
+  const isProjectorMode = !isAdminConsoleActive && activeTab === TABS.PROJECTOR;
 
   useEffect(() => {
     setGlobalFilters({
@@ -107,7 +117,27 @@ const App: React.FC = () => {
       mainContentRef.current.scrollTop = 0;
       setIsHeaderVisible(true);
     }
-  }, [activeTab, currentUser, setGlobalFilters, setGlobalSearchTerm]);
+  }, [activeTab, currentUser, activeProgrammeId, setGlobalFilters, setGlobalSearchTerm]);
+
+  // Guard against manual URL programmeId tampering
+  useEffect(() => {
+    const { urlProgrammeId } = parseLocationFromUrl();
+    if (urlProgrammeId && currentUser && urlProgrammeId !== activeProgrammeId) {
+      switchProgramme(urlProgrammeId).then(res => {
+        if (!res.ok) {
+          setIsolationAlert(res.error || 'Access denied: Unauthorized programme switch attempt blocked.');
+        }
+      });
+    }
+  }, [currentUser, activeProgrammeId, switchProgramme]);
+
+  // When Admin launches Read-Only Preview, ensure workspace tab is visible
+  useEffect(() => {
+    if (isReadOnlyPreview && (activeTab === TABS.LANDING || !Object.values(TABS).includes(activeTab))) {
+      setActiveTab(TABS.DASHBOARD);
+      window.location.hash = encodeURIComponent(TABS.DASHBOARD);
+    }
+  }, [isReadOnlyPreview, activeTab]);
 
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window !== 'undefined') {
@@ -185,18 +215,25 @@ const App: React.FC = () => {
   }, [isSidebarExpanded]);
 
   useEffect(() => {
-    if (currentUser && activeTab !== TABS.LANDING && !hasPermission(activeTab)) {
+    if (currentUser && activeTab !== TABS.LANDING && !isAdminConsoleActive && !hasPermission(activeTab)) {
       setActiveTab(TABS.DASHBOARD);
     }
-  }, [currentUser, activeTab, hasPermission]);
+  }, [currentUser, activeTab, hasPermission, isAdminConsoleActive]);
 
   useEffect(() => {
     const handleHashChange = () => {
-      const { tab, chest } = parseLocationFromUrl();
+      const { tab, chest, urlProgrammeId } = parseLocationFromUrl();
       if (chest !== undefined && chest !== '') {
         setChestParam(chest);
       }
-      if (hasPermission(tab)) {
+      if (urlProgrammeId && currentUser && urlProgrammeId !== activeProgrammeId) {
+        switchProgramme(urlProgrammeId).then(res => {
+          if (!res.ok) {
+            setIsolationAlert(res.error || 'Access denied: Unauthorized programme ID in URL.');
+          }
+        });
+      }
+      if (hasPermission(tab) || (isRootAdmin && !isReadOnlyPreview)) {
         setActiveTab(tab);
       } else {
         setActiveTab(currentUser ? TABS.DASHBOARD : TABS.LANDING);
@@ -204,10 +241,10 @@ const App: React.FC = () => {
     };
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
-  }, [hasPermission, currentUser]);
+  }, [hasPermission, currentUser, isRootAdmin, isReadOnlyPreview, activeProgrammeId, switchProgramme]);
 
   const handleSetActiveTab = useCallback((tab: string) => {
-    if (hasPermission(tab)) {
+    if (hasPermission(tab) || tab === TABS.LANDING) {
       setActiveTab(tab);
       window.location.hash = encodeURIComponent(tab);
       if (isMobile) {
@@ -325,11 +362,14 @@ const App: React.FC = () => {
   };
 
   const renderContent = () => {
+    if (isAdminConsoleActive) {
+      return <AdminConsole />;
+    }
     if (!hasPermission(activeTab)) {
       return (
         <div className="p-8 text-center bg-red-50 dark:bg-white/5 backdrop-blur-md rounded-2xl border border-red-500/20 m-8">
           <h2 className="text-2xl font-bold text-red-500 dark:text-red-400">Permission Denied</h2>
-          <p className="text-zinc-600 dark:text-zinc-400 mt-2">You do not have access to this page.</p>
+          <p className="text-zinc-600 dark:text-zinc-400 mt-2">You do not have access to this page in the current programme workspace.</p>
         </div>
       );
     }
@@ -370,6 +410,62 @@ const App: React.FC = () => {
     );
   }
 
+  // Deactivated Account Lockout Screen (retains programme records safely)
+  if (isDeactivatedUser && currentUser) {
+    return (
+      <div className="relative min-h-screen flex items-center justify-center p-6 bg-amazio-light-bg dark:bg-amazio-bg">
+        <AmbientBackground />
+        <div className="relative z-10 max-w-md w-full rounded-2xl bg-white dark:bg-[#141416] border border-rose-200 dark:border-rose-900/60 p-8 shadow-2xl text-center space-y-4">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 flex items-center justify-center">
+            <ShieldAlert size={28} />
+          </div>
+          <h2 className="text-xl font-bold font-serif text-[#1C1917] dark:text-white">Account Temporarily Deactivated</h2>
+          <p className="text-sm text-[#6B645E] dark:text-zinc-400">
+            Access for <strong>{currentUser.username}</strong> has been paused by the Admin Console. Your assigned programme workspace and historical records remain safely retained for continuity.
+          </p>
+          <button
+            onClick={logout}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"
+          >
+            <LogOut size={14} /> Sign Out
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Manager/Operator with 0 assigned programmes Screen
+  if (currentUser && !isRootAdmin && !activeProgrammeId && activeTab !== TABS.LANDING && activeTab !== TABS.PARTICIPANT_PORTAL) {
+    return (
+      <div className="relative min-h-screen flex items-center justify-center p-6 bg-amazio-light-bg dark:bg-amazio-bg">
+        <AmbientBackground />
+        <div className="relative z-10 max-w-md w-full rounded-2xl bg-white dark:bg-[#141416] border border-[#EAE4DD] dark:border-zinc-800 p-8 shadow-2xl text-center space-y-4">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#EEF4FF] dark:bg-blue-950/40 text-[#385596] dark:text-blue-400 flex items-center justify-center">
+            <FolderLock size={28} />
+          </div>
+          <h2 className="text-xl font-bold font-serif text-[#1C1917] dark:text-white">No Programme Assigned</h2>
+          <p className="text-sm text-[#6B645E] dark:text-zinc-400">
+            Account <strong>{currentUser.username}</strong> does not have an assigned programme workspace yet. Please contact the Admin to assign a programme.
+          </p>
+          <div className="flex justify-center gap-2">
+            <button
+              onClick={() => handleSetActiveTab(TABS.LANDING)}
+              className="px-4 py-2 rounded-full border border-[#EAE4DD] dark:border-zinc-700 text-xs font-semibold"
+            >
+              Return Home
+            </button>
+            <button
+              onClick={logout}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#385596] text-white text-xs font-semibold"
+            >
+              <LogOut size={14} /> Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (activeTab === TABS.LANDING) {
     return <LandingPage theme={theme} toggleTheme={(t) => toggleTheme(t)} settings={state.settings} />;
   }
@@ -403,13 +499,13 @@ const App: React.FC = () => {
   }
 
   const isMobileSticky = isMobile && state.settings.mobileSidebarMode === 'sticky';
-  const isFullHeightTab = activeTab === TABS.CREATIVE_STUDIO || activeTab === TABS.ITEM_TIMER;
+  const isFullHeightTab = !isAdminConsoleActive && (activeTab === TABS.CREATIVE_STUDIO || activeTab === TABS.ITEM_TIMER);
 
   return (
     <div className="relative min-h-screen flex font-sans overflow-hidden text-[#1C1917] dark:text-zinc-100 bg-amazio-light-bg dark:bg-amazio-bg">
       <AmbientBackground />
       <GlobalFontManager />
-      {currentUser && isMobile && state.settings.enableFloatingNav === true && !isSidebarExpanded && !isMobileSticky && (
+      {currentUser && !isAdminConsoleActive && isMobile && state.settings.enableFloatingNav === true && !isSidebarExpanded && !isMobileSticky && (
         <FloatingNavRail activeTab={activeTab} setActiveTab={handleSetActiveTab} hasPermission={hasPermission} />
       )}
       {currentUser && isMobile && !isMobileSticky && (
@@ -431,12 +527,39 @@ const App: React.FC = () => {
           isMobileSticky={isMobileSticky}
           isFullHeightTab={isFullHeightTab}
         />
+
+        {/* Read-Only Preview Banner */}
+        {isReadOnlyPreview && (
+          <div className="bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-800/60 px-4 py-2 flex items-center justify-between gap-3 text-xs text-amber-900 dark:text-amber-200 shrink-0">
+            <div className="flex items-center gap-2">
+              <Eye size={14} className="shrink-0" />
+              <span>
+                <strong>Read-Only Workspace Preview:</strong> Inspecting <strong>{activeProgramme?.name}</strong> ({activeProgramme?.status}). Mutations are locked.
+              </span>
+            </div>
+            <button
+              onClick={exitReadOnlyPreview}
+              className="px-3 py-1 rounded-full bg-amber-700 hover:bg-amber-800 text-white font-semibold text-[11px] shrink-0"
+            >
+              Return to Admin Console
+            </button>
+          </div>
+        )}
+
+        {/* Blocked URL Switch Alert */}
+        {isolationAlert && (
+          <div className="bg-rose-50 dark:bg-rose-950/50 border-b border-rose-200 dark:border-rose-800 px-4 py-2 flex items-center justify-between gap-3 text-xs text-rose-800 dark:text-rose-200 shrink-0">
+            <span>{isolationAlert}</span>
+            <button onClick={() => setIsolationAlert(null)} className="font-bold underline">Dismiss</button>
+          </div>
+        )}
+
         <main ref={mainContentRef} onScroll={handleMainScroll} onClick={handleContentClick} className={`flex-1 overflow-y-auto relative scroll-smooth custom-scrollbar ${isFullHeightTab ? 'p-0' : 'px-4 py-5 md:px-8 md:py-8'} pb-[env(safe-area-inset-bottom)]`}>
           {!isFullHeightTab && (
             <div className="md:hidden shrink-0 h-[calc(3.5rem+env(safe-area-inset-top))]" />
           )}
-          <div className={`transition-all ${isFullHeightTab ? 'flex-1 h-full flex flex-col' : activeTab === TABS.SCORING_RESULTS ? 'max-w-6xl xl:max-w-7xl mx-auto space-y-6' : 'max-w-5xl mx-auto space-y-6'}`}>
-            {activeTab !== TABS.CREATIVE_STUDIO && activeTab !== TABS.ITEM_TIMER && <InstructionDisplay pageTitle={activeTab} />}
+          <div className={`transition-all ${isFullHeightTab ? 'flex-1 h-full flex flex-col' : isAdminConsoleActive ? 'max-w-6xl mx-auto space-y-6' : activeTab === TABS.SCORING_RESULTS ? 'max-w-6xl xl:max-w-7xl mx-auto space-y-6' : 'max-w-5xl mx-auto space-y-6'}`}>
+            {!isAdminConsoleActive && activeTab !== TABS.CREATIVE_STUDIO && activeTab !== TABS.ITEM_TIMER && <InstructionDisplay pageTitle={activeTab} />}
             {renderContent()}
           </div>
           {!isFullHeightTab && <div className="h-12 md:h-16" />}

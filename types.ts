@@ -24,12 +24,148 @@ export enum UserRole {
     JUDGE = 'Judge',
 }
 
+export type UserAccountStatus = 'active' | 'inactive';
+
+export type ManagerPermissionAction =
+  | 'view'
+  | 'create'
+  | 'edit'
+  | 'delete'
+  | 'export'
+  | 'declare'
+  | 'unlock'
+  | 'manage';
+
+export interface ManagerActionPermissions {
+  visibleTabs: string[];
+  allowSettingsAccess: boolean;
+  allowedSettingsSubViews?: string[];
+  actions: Record<ManagerPermissionAction, boolean>;
+  templateId?: string;
+}
+
+export interface RoleTemplate {
+  id: string;
+  name: string;
+  description: string;
+  permissions: ManagerActionPermissions;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UserProfileMeta {
+  fullName?: string;
+  phone?: string;
+  department?: string;
+  notes?: string;
+}
+
 export interface User {
     id: string; 
     username: string;
     role: UserRole;
+    email?: string;
+    status?: UserAccountStatus;
+    programmeId?: string;
+    assignedProgrammeIds?: string[];
+    defaultProgrammeId?: string;
+    actionPermissions?: ManagerActionPermissions;
+    profile?: UserProfileMeta;
+    createdAt?: string;
+    lastLoginAt?: string;
+    lastActivityAt?: string;
+    accessResetAt?: string;
     teamId?: string; 
     judgeId?: string; 
+}
+
+export type ProgrammeStatus = 'Draft' | 'Active' | 'Paused' | 'Completed' | 'Archived';
+
+export type ContinuityStatus =
+  | 'Healthy'
+  | 'Attention Needed'
+  | 'Paused'
+  | 'Handover Pending'
+  | 'Archived';
+
+export interface ContinuityNote {
+  id: string;
+  authorId: string;
+  authorName: string;
+  content: string;
+  category?: 'status' | 'handover' | 'interruption' | 'future';
+  createdAt: string;
+}
+
+export interface ProgrammeActivityItem {
+  id: string;
+  actor: string;
+  actorRole: string;
+  action: string;
+  summary: string;
+  timestamp: string;
+}
+
+export interface Programme {
+  id: string;
+  name: string;
+  editionNumber: number;
+  editionYear: string;
+  description?: string;
+  status: ProgrammeStatus;
+  continuityStatus?: ContinuityStatus;
+  assignedManagerIds: string[];
+  assignedManagerEmails: string[];
+  primaryManagerId?: string;
+  createdAt: string;
+  updatedAt: string;
+  lastActivityAt?: string;
+  lastSavedAt?: string;
+  lastActivitySummary?: string;
+  continuityNotes?: ContinuityNote[];
+  activityHistory?: ProgrammeActivityItem[];
+}
+
+export interface ProgrammeBackup {
+  id: string;
+  programmeId: string;
+  programmeName: string;
+  label: string;
+  type: 'manual' | 'pre_restore' | 'pre_reset' | 'auto';
+  createdBy: string;
+  createdAt: string;
+  sizeBytes?: number;
+  summary?: {
+    participants: number;
+    teams: number;
+    items: number;
+    results: number;
+  };
+  snapshot: Partial<AppState>;
+}
+
+export interface OwnershipRecord {
+  id: string;
+  fromProgrammeId?: string;
+  toProgrammeId: string;
+  fromManagerId?: string;
+  toManagerId?: string;
+  transferredBy: string;
+  reason?: string;
+  timestamp: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  actor: string;
+  actorId?: string;
+  actorRole: string;
+  programmeId: string;
+  programmeName?: string;
+  action: string;
+  affectedRecord: string;
+  timestamp: string;
+  metadata?: Record<string, any>;
 }
 
 export interface Judge {
@@ -37,6 +173,7 @@ export interface Judge {
   name: string;
   place?: string;
   profession?: string;
+  programmeId?: string;
 }
 
 export interface FontConfig {
@@ -217,11 +354,13 @@ export interface Category {
   maxOffStage?: number;
   maxCombined?: number; 
   isGeneralCategory?: boolean;
+  programmeId?: string;
 }
 
 export interface Team {
   id: string;
   name: string;
+  programmeId?: string;
 }
 
 export interface Item {
@@ -242,6 +381,7 @@ export interface Item {
   maxGroupsPerTeam?: number; 
   medium: string;
   duration: number; 
+  programmeId?: string;
 }
 
 export interface Grade {
@@ -261,6 +401,7 @@ export interface CodeLetter {
   id: string;
   code: string;
   type?: 'General' | 'On-Stage' | 'Off-Stage';
+  programmeId?: string;
 }
 
 export interface Participant {
@@ -275,6 +416,9 @@ export interface Participant {
   itemGroups?: { [itemId: string]: number }; 
   groupChestNumbers?: { [itemId: string]: string }; 
   role?: 'leader' | 'assistant';
+  programmeId?: string;
+  managerId?: string;
+  ownershipHistory?: OwnershipRecord[];
 }
 
 export interface ScheduledEvent {
@@ -284,6 +428,7 @@ export interface ScheduledEvent {
   date: string;
   time: string;
   stage: string;
+  programmeId?: string;
 }
 
 export interface JudgeAssignment {
@@ -291,6 +436,7 @@ export interface JudgeAssignment {
   itemId: string;
   categoryId: string;
   judgeIds: string[];
+  programmeId?: string;
 }
 
 export interface TabulationEntry {
@@ -304,12 +450,14 @@ export interface TabulationEntry {
   finalMark: number | null;
   position: number | null;
   gradeId: string | null;
+  programmeId?: string;
 }
 
 export interface Result {
     itemId: string;
     categoryId: string;
     status: ResultStatus;
+    programmeId?: string;
     winners: {
         participantId: string;
         position: number;
@@ -328,6 +476,7 @@ export interface Edition {
 }
 
 export interface AppState {
+  programmeId?: string;
   settings: Settings;
   instructions: { [page: string]: string };
   lotPool: string[];

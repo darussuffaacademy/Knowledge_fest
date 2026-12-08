@@ -373,7 +373,9 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
         updateTabulationEntry, 
         updateMultipleTabulationEntries, 
         deleteEventTabulation, 
-        saveResult 
+        saveResult,
+        hasActionPermission,
+        isReadOnlyPreview
     } = useFirebase();
     
     const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
@@ -398,7 +400,10 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
     }, [toast]);
 
     const isJudge = currentUser?.role === UserRole.JUDGE;
-    const isManager = !currentUser || currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.MANAGER;
+    const isManager = !isReadOnlyPreview && (!currentUser || currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.MANAGER);
+    const canDeclare = isManager && hasActionPermission('declare');
+    const canUnlock = isManager && hasActionPermission('unlock');
+    const canEditMarks = !isReadOnlyPreview && (isJudge || (isManager && hasActionPermission('edit')));
     const judgeId = currentUser?.judgeId;
 
     const selectedItem = useMemo(() => state?.items.find(i => i.id === selectedItemId), [state, selectedItemId]);
@@ -870,7 +875,7 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
                         )}
 
                         {/* Update Button (Managers) */}
-                        {isManager && (
+                        {isManager && canEditMarks && (
                             <button 
                                 onClick={() => openUpdateModal(selectedItem)} 
                                 disabled={scoredParticipants.length === 0 || isSaving} 
@@ -887,7 +892,7 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
                         )}
 
                         {/* Declare Button (Managers) */}
-                        {isManager && (
+                        {canDeclare && (
                             <button 
                                 onClick={() => openDeclareModal(selectedItem)} 
                                 disabled={scoredParticipants.length === 0 || isSaving} 
@@ -904,7 +909,7 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
                         )}
 
                         {/* Undeclare Button */}
-                        {isManager && isDeclared && (
+                        {canDeclare && isDeclared && (
                             <button 
                                 onClick={() => openUndeclareModal(selectedItem)} 
                                 disabled={isSaving} 
@@ -916,7 +921,7 @@ const JudgementPage: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
                         )}
 
                         {/* Unlock Button */}
-                        {isManager && (isDeclared || isUpdated) && (
+                        {canUnlock && (isDeclared || isUpdated) && (
                             <button 
                                 onClick={() => openUnlockModal(selectedItem)} 
                                 disabled={isSaving} 

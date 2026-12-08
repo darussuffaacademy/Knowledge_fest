@@ -580,7 +580,10 @@ export const ParticipantFormModal: React.FC<{
 // --- Main Components ---
 
 const ItemsManagement: React.FC = () => {
-    const { state, currentUser, deleteMultipleItems, deleteMultipleParticipants, updateMultipleParticipants, globalFilters, globalSearchTerm, itemsSubView: activeTab } = useFirebase();
+    const { state, currentUser, deleteMultipleItems, deleteMultipleParticipants, updateMultipleParticipants, globalFilters, globalSearchTerm, itemsSubView: activeTab, hasActionPermission, isReadOnlyPreview } = useFirebase();
+    const canCreate = !isReadOnlyPreview && hasActionPermission('create');
+    const canEdit = !isReadOnlyPreview && hasActionPermission('edit');
+    const canDelete = !isReadOnlyPreview && hasActionPermission('delete');
     
     // Items State
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -961,7 +964,7 @@ const ItemsManagement: React.FC = () => {
                                     <SortButton label="Type" sortKey="type" currentSortKey={itemSort.sortKey} currentSortDir={itemSort.dir} onSort={handleItemSort} />
                                     <SortButton label="Perf." sortKey="performance" currentSortKey={itemSort.sortKey} currentSortDir={itemSort.dir} onSort={handleItemSort} />
                                 </div>
-                                <button onClick={() => { setEditingItem(null); setIsModalOpen(true); }} className="w-full sm:w-auto px-4 py-2 sm:px-6 sm:py-3 bg-amazio-primary text-white rounded-xl sm:rounded-2xl text-[8px] sm:text-[10px] font-black uppercase tracking-widest shadow-lg shadow-amazio-primary/20 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2"><Plus size={14} sm:size={16}/> New Record</button>
+                                {canCreate && <button onClick={() => { setEditingItem(null); setIsModalOpen(true); }} className="w-full sm:w-auto px-4 py-2 sm:px-6 sm:py-3 bg-amazio-primary text-white rounded-xl sm:rounded-2xl text-[8px] sm:text-[10px] font-black uppercase tracking-widest shadow-lg shadow-amazio-primary/20 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2"><Plus size={14} sm:size={16}/> New Record</button>}
                             </div>
 
                             {selectedItems.size > 0 && ReactDOM.createPortal(
@@ -969,8 +972,8 @@ const ItemsManagement: React.FC = () => {
                                     <div className="p-1.5 sm:p-2 bg-[#090A0C]/95 backdrop-blur-xl rounded-[1.5rem] sm:rounded-[2rem] flex items-center justify-between shadow-2xl border border-white/10">
                                         <button onClick={toggleAllItemsSelect} className={`p-2 sm:p-2.5 rounded-lg sm:rounded-xl transition-all flex items-center gap-2 ${isAllItemsVisibleSelected ? 'bg-[#006994] text-white' : 'text-zinc-500 hover:text-white'}`}>{isAllItemsVisibleSelected ? <CheckSquare size={16} sm:size={20} strokeWidth={3} /> : <Square size={16} sm:size={20} strokeWidth={3} />} <span className="hidden sm:inline text-[9px] sm:text-[11px] font-black uppercase tracking-widest">{isAllItemsVisibleSelected ? 'Release' : 'All'}</span></button>
                                         <div className="flex items-center gap-1.5 sm:gap-2 pr-1 sm:pr-2">
-                                            {selectedItems.size === 1 && <button onClick={() => { const id = Array.from(selectedItems)[0]; setEditingItem(state.items.find(i=>i.id===id)||null); setIsModalOpen(true); }} className="px-3 py-2 sm:px-6 sm:py-3.5 bg-white text-black rounded-lg sm:rounded-2xl text-[8px] sm:text-[10px] font-black uppercase tracking-widest shadow-sm flex items-center gap-1.5"><Edit2 size={10} sm:size={12} strokeWidth={3}/> Edit</button>}
-                                            <button onClick={handleDeleteSelectedItems} className="px-3 py-2 sm:px-6 sm:py-3.5 bg-rose-600 text-white rounded-lg sm:rounded-2xl text-[8px] sm:text-[10px] font-black uppercase tracking-widest shadow-lg flex items-center gap-1.5"><Trash2 size={12} sm:size={14} strokeWidth={3}/> <span>Delete ({selectedItems.size})</span></button>
+                                            {canEdit && selectedItems.size === 1 && <button onClick={() => { const id = Array.from(selectedItems)[0]; setEditingItem(state.items.find(i=>i.id===id)||null); setIsModalOpen(true); }} className="px-3 py-2 sm:px-6 sm:py-3.5 bg-white text-black rounded-lg sm:rounded-2xl text-[8px] sm:text-[10px] font-black uppercase tracking-widest shadow-sm flex items-center gap-1.5"><Edit2 size={10} sm:size={12} strokeWidth={3}/> Edit</button>}
+                                            {canDelete && <button onClick={handleDeleteSelectedItems} className="px-3 py-2 sm:px-6 sm:py-3.5 bg-rose-600 text-white rounded-lg sm:rounded-2xl text-[8px] sm:text-[10px] font-black uppercase tracking-widest shadow-lg flex items-center gap-1.5"><Trash2 size={12} sm:size={14} strokeWidth={3}/> <span>Delete ({selectedItems.size})</span></button>}
                                             <button onClick={() => setSelectedItems(new Set())} className="p-2 sm:p-3 text-zinc-500 hover:text-white rounded-lg sm:rounded-2xl transition-all"><X size={16} sm:size={20} strokeWidth={3} /></button>
                                         </div>
                                     </div>
@@ -988,8 +991,8 @@ const ItemsManagement: React.FC = () => {
                                                 <div className="flex justify-between items-start">
                                                     <div className="px-2 py-0.5 sm:px-3 sm:py-1 rounded-full text-[7px] sm:text-[9px] font-black uppercase tracking-widest border transition-all" style={{ backgroundColor: `${theme.hex}15`, color: theme.hex, borderColor: `${theme.hex}30` }}>{cat?.name || 'N/A'}</div>
                                                     <div className="flex items-center gap-1">
-                                                        <button onClick={(e) => { e.stopPropagation(); setEditingItem(item); setIsModalOpen(true); }} className={`p-1.5 sm:p-2 rounded-lg sm:rounded-xl transition-all opacity-0 group-hover:opacity-100 focus-within:opacity-100 ${isSelected ? 'text-zinc-600 dark:text-zinc-300 bg-white/50 opacity-100' : 'text-zinc-400 group-hover:text-amazio-primary hover:bg-zinc-100 dark:hover:bg-white/5'}`} title="Edit Item"><Edit2 size={16} sm:size={18} /></button>
-                                                        <button onClick={(e) => { e.stopPropagation(); handleDeleteSingleItem(item); }} className={`p-1.5 sm:p-2 rounded-lg sm:rounded-xl transition-all opacity-0 group-hover:opacity-100 focus-within:opacity-100 ${isSelected ? 'text-rose-600 bg-white/50 opacity-100' : 'text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30'}`} title="Delete Item"><Trash2 size={16} sm:size={18} /></button>
+                                                        {canEdit && <button onClick={(e) => { e.stopPropagation(); setEditingItem(item); setIsModalOpen(true); }} className={`p-1.5 sm:p-2 rounded-lg sm:rounded-xl transition-all opacity-0 group-hover:opacity-100 focus-within:opacity-100 ${isSelected ? 'text-zinc-600 dark:text-zinc-300 bg-white/50 opacity-100' : 'text-zinc-400 group-hover:text-amazio-primary hover:bg-zinc-100 dark:hover:bg-white/5'}`} title="Edit Item"><Edit2 size={16} sm:size={18} /></button>}
+                                                        {canDelete && <button onClick={(e) => { e.stopPropagation(); handleDeleteSingleItem(item); }} className={`p-1.5 sm:p-2 rounded-lg sm:rounded-xl transition-all opacity-0 group-hover:opacity-100 focus-within:opacity-100 ${isSelected ? 'text-rose-600 bg-white/50 opacity-100' : 'text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30'}`} title="Delete Item"><Trash2 size={16} sm:size={18} /></button>}
                                                     </div>
                                                 </div>
                                                 <div><h3 className={`text-base sm:text-xl font-black uppercase tracking-tight leading-tight mb-1 sm:mb-2 transition-colors ${isSelected ? 'text-amazio-primary dark:text-white' : 'text-amazio-primary dark:text-zinc-100'}`}>{item.name}</h3></div>
@@ -1014,7 +1017,7 @@ const ItemsManagement: React.FC = () => {
                                     <SortButton label="Name" sortKey="name" currentSortKey={participantSort.sortKey} currentSortDir={participantSort.dir} onSort={handleParticipantSort} />
                                     <SortButton label="Team" sortKey="team" currentSortKey={participantSort.sortKey} currentSortDir={participantSort.dir} onSort={handleParticipantSort} />
                                 </div>
-                                <button onClick={() => { setEditingParticipant(null); setIsParticipantModalOpen(true); }} className="w-full sm:w-auto px-4 py-2 sm:px-6 sm:py-3 bg-[#1b5e20] text-white rounded-xl sm:rounded-2xl text-[8px] sm:text-[10px] font-black uppercase tracking-widest shadow-lg shadow-[#1b5e20]/20 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2"><UserPlus size={14} sm:size={16}/> Register Delegate</button>
+                                {canCreate && <button onClick={() => { setEditingParticipant(null); setIsParticipantModalOpen(true); }} className="w-full sm:w-auto px-4 py-2 sm:px-6 sm:py-3 bg-[#1b5e20] text-white rounded-xl sm:rounded-2xl text-[8px] sm:text-[10px] font-black uppercase tracking-widest shadow-lg shadow-[#1b5e20]/20 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2"><UserPlus size={14} sm:size={16}/> Register Delegate</button>}
                             </div>
 
                             {selectedRegistryIds.size > 0 && ReactDOM.createPortal(
@@ -1022,7 +1025,7 @@ const ItemsManagement: React.FC = () => {
                                     <div className="p-1.5 sm:p-2 bg-[#090A0C]/95 backdrop-blur-xl rounded-[1.5rem] sm:rounded-[2rem] flex items-center justify-between shadow-2xl border border-white/10">
                                         <button onClick={toggleAllRegistrySelect} className={`p-2 sm:p-2.5 rounded-lg sm:rounded-xl transition-all flex items-center gap-2 ${isAllRegistryVisibleSelected ? 'bg-[#1b5e20] text-white' : 'text-zinc-500 hover:text-white'}`}>{isAllRegistryVisibleSelected ? <CheckSquare size={16} sm:size={20} strokeWidth={3} /> : <Square size={16} sm:size={20} strokeWidth={3} />} <span className="hidden sm:inline text-[9px] sm:text-[11px] font-black uppercase tracking-widest">{isAllRegistryVisibleSelected ? 'Release' : 'All'}</span></button>
                                         <div className="flex items-center gap-1.5 sm:gap-2 pr-1 sm:pr-2">
-                                            <button onClick={handleRegistryDelete} className="px-3 py-2 sm:px-6 sm:py-3.5 bg-rose-600 text-white rounded-lg sm:rounded-2xl text-[8px] sm:text-[10px] font-black uppercase tracking-widest shadow-lg flex items-center gap-1.5"><Trash2 size={12} sm:size={14} strokeWidth={3}/> <span>Delete ({selectedRegistryIds.size})</span></button>
+                                            {canDelete && <button onClick={handleRegistryDelete} className="px-3 py-2 sm:px-6 sm:py-3.5 bg-rose-600 text-white rounded-lg sm:rounded-2xl text-[8px] sm:text-[10px] font-black uppercase tracking-widest shadow-lg flex items-center gap-1.5"><Trash2 size={12} sm:size={14} strokeWidth={3}/> <span>Delete ({selectedRegistryIds.size})</span></button>}
                                             <button onClick={() => setSelectedRegistryIds(new Set())} className="p-2 sm:p-3 text-zinc-500 hover:text-white rounded-lg sm:rounded-2xl transition-all"><X size={16} sm:size={20} strokeWidth={3} /></button>
                                         </div>
                                     </div>

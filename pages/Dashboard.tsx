@@ -1,6 +1,7 @@
 import {
   Activity, ArrowRight, Award, BookOpen, Calendar, CheckCircle2, ChevronDown,
-  ChevronUp, Clock, Flag, MapPin, Monitor, Radio, Sparkles, Trophy, Users, Volume2, VolumeX
+  ChevronUp, Clock, Flag, FolderKanban, Gavel, Layers, ListChecks, MapPin,
+  Monitor, Radio, Sparkles, Trophy, Users, Volume2, VolumeX, AlertCircle
 } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import Card from '../components/Card';
@@ -44,28 +45,36 @@ const StatCard: React.FC<{
 }> = ({ icon: Icon, title, value, colorClass, onClick, delay = 0 }) => (
   <div
     onClick={onClick}
-    className="relative group p-5 sm:p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-[#EAE4DD] dark:border-zinc-800 hover:border-[#C7D8F5] dark:hover:border-blue-800 shadow-soft-card transition-all duration-200 cursor-pointer overflow-hidden animate-in fade-in slide-in-from-bottom-4 fill-mode-backwards"
+    className="relative group p-4 sm:p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-[#EAE4DD] dark:border-zinc-800 hover:border-[#C7D8F5] dark:hover:border-blue-800 shadow-soft-card transition-all duration-200 cursor-pointer overflow-hidden animate-in fade-in slide-in-from-bottom-4 fill-mode-backwards"
     style={{ animationDelay: `${delay}ms` }}
   >
     <div className="relative z-10 flex flex-col h-full justify-between">
-      <div className="flex justify-between items-start mb-3 sm:mb-4">
-        <div className={`p-2.5 sm:p-3 rounded-xl bg-[#FAF6F2] dark:bg-zinc-800 border border-[#EAE4DD] dark:border-zinc-700 transition-all duration-200 ${colorClass.replace('bg-', 'text-').replace('-500', '-600')} dark:${colorClass.replace('bg-', 'text-').replace('-500', '-400')}`}>
-          <Icon className="h-5 w-5" />
+      <div className="flex justify-between items-start mb-3">
+        <div className={`p-2.5 rounded-xl bg-[#FAF6F2] dark:bg-zinc-800 border border-[#EAE4DD] dark:border-zinc-700 transition-all duration-200 ${colorClass.replace('bg-', 'text-').replace('-500', '-600')} dark:${colorClass.replace('bg-', 'text-').replace('-500', '-400')}`}>
+          <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
         </div>
         <div className="opacity-0 group-hover:opacity-100 transition-opacity text-stone-400">
           <ArrowRight size={14} />
         </div>
       </div>
       <div>
-        <p className="text-3xl font-bold text-[#1C1917] dark:text-zinc-100 tracking-tight mb-0.5 transition-colors">{value}</p>
-        <p className="text-xs font-medium text-[#6B645E] dark:text-zinc-400">Total {title}</p>
+        <p className="text-2xl sm:text-3xl font-bold text-[#1C1917] dark:text-zinc-100 tracking-tight mb-0.5 tabular-nums transition-colors">{value}</p>
+        <p className="text-xs font-medium text-[#6B645E] dark:text-zinc-400">{title}</p>
       </div>
     </div>
   </div>
 );
 
+const STATUS_PILL: Record<string, string> = {
+  Active: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
+  Draft: 'bg-stone-100 text-stone-700 border-stone-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700',
+  Paused: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800',
+  Completed: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800',
+  Archived: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800',
+};
+
 const DashboardPage: React.FC<DashboardPageProps> = ({ setActiveTab, theme }) => {
-  const { state, currentUser } = useFirebase();
+  const { state, currentUser, activeProgramme, hasPermission } = useFirebase();
 
   const logoUrl = useMemo(() => {
     if (!state?.settings.branding) return null;
@@ -163,46 +172,102 @@ const DashboardPage: React.FC<DashboardPageProps> = ({ setActiveTab, theme }) =>
   }, [state, hasJudgeAccess]);
 
   const stats = useMemo(() => {
-    if (!state) return { participants: 0, teams: 0, items: 0, resultsDeclared: 0 };
-    const activeItemIds = new Set((state.items || []).map(i => i.id));
+    if (!state) {
+      return {
+        participants: 0,
+        teams: 0,
+        categories: 0,
+        items: 0,
+        enrollments: 0,
+        judges: 0,
+        scheduledEvents: 0,
+        pendingJudgements: 0,
+        resultsDeclared: 0,
+      };
+    }
+    const visibleItems = (state.items || []).filter(i => hasJudgeAccess(i.id));
+    const activeItemIds = new Set(visibleItems.map(i => i.id));
+    const declaredCount = (state.results || []).filter(
+      r => r.status === ResultStatus.DECLARED && activeItemIds.has(r.itemId)
+    ).length;
+    const enrollments = (state.participants || []).reduce(
+      (sum, p) => sum + (p.itemIds?.length || 0),
+      0
+    );
+    const scheduledEvents = (state.schedule || []).filter(s => hasJudgeAccess(s.itemId)).length;
+    const pendingJudgements = Math.max(0, visibleItems.length - declaredCount);
+
     return {
       participants: (state.participants || []).length,
       teams: (state.teams || []).length,
-      items: (state.items || []).filter(i => hasJudgeAccess(i.id)).length,
-      resultsDeclared: (state.results || []).filter(r =>
-        r.status === ResultStatus.DECLARED &&
-        activeItemIds.has(r.itemId) &&
-        hasJudgeAccess(r.itemId)
-      ).length
+      categories: (state.categories || []).length,
+      items: visibleItems.length,
+      enrollments,
+      judges: (state.judges || []).length,
+      scheduledEvents,
+      pendingJudgements,
+      resultsDeclared: declaredCount,
     };
   }, [state, hasJudgeAccess]);
 
+  const programmeActivity = useMemo(
+    () => (activeProgramme?.activityHistory || []).slice(0, 6),
+    [activeProgramme]
+  );
+
+  const navigateIfAllowed = (tab: string) => {
+    if (hasPermission(tab)) setActiveTab(tab);
+  };
+
   return (
     <div className="space-y-6 animate-in fade-in duration-500 pb-24 max-w-5xl mx-auto">
+      {/* Programme Status & Hero Card */}
       <div className="relative w-full rounded-2xl bg-white dark:bg-zinc-900 border border-[#EAE4DD] dark:border-zinc-800 shadow-soft-card overflow-hidden">
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-center p-6 sm:p-10 gap-8">
           <div className="lg:col-span-7 flex flex-col items-start gap-4">
-            <div className="flex items-center gap-2 px-3 py-1 bg-[#FAF6F2] dark:bg-zinc-800/80 rounded-full border border-[#E5DFD8] dark:border-zinc-700">
-              <span className="relative flex h-2 w-2"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span></span>
-              <span className="text-[11px] font-medium text-[#44403C] dark:text-zinc-300">Terminal Operational</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2 px-3 py-1 bg-[#FAF6F2] dark:bg-zinc-800/80 rounded-full border border-[#E5DFD8] dark:border-zinc-700">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
+                <span className="text-[11px] font-medium text-[#44403C] dark:text-zinc-300">
+                  {activeProgramme ? activeProgramme.name : 'Workspace Operational'}
+                </span>
+              </div>
+              {activeProgramme && (
+                <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-semibold border ${STATUS_PILL[activeProgramme.status] || STATUS_PILL.Active}`}>
+                  <FolderKanban size={11} /> {activeProgramme.status} · Ed. {activeProgramme.editionNumber} ({activeProgramme.editionYear})
+                </span>
+              )}
             </div>
             <div className="py-1">
               {logoUrl ? (
                 <img src={logoUrl} alt={state?.settings.heading} className="h-auto max-h-20 sm:max-h-32 w-auto object-contain" />
               ) : (
-                <h1 className="text-4xl sm:text-6xl font-black font-serif tracking-tight leading-tight text-amazio-primary dark:text-rose-500">{state?.settings.heading || 'AMAZIO 2026'}</h1>
+                <h1 className="text-4xl sm:text-6xl font-black font-serif tracking-tight leading-tight text-amazio-primary dark:text-rose-500">
+                  {state?.settings.heading || activeProgramme?.name || 'AMAZIO 2026'}
+                </h1>
               )}
             </div>
             <p className="text-sm sm:text-base text-[#6B645E] dark:text-zinc-400 max-w-xl">{state?.settings.description || 'The official management terminal.'}</p>
             <div className="mt-2 flex flex-wrap gap-3">
-              <button onClick={() => setActiveTab(TABS.SCHEDULE)} className="flex items-center gap-2 px-5 py-2.5 bg-[#385596] hover:bg-[#2E467D] text-white font-medium rounded-full shadow-xs transition-all text-xs sm:text-sm">Global Timeline <ArrowRight size={14} /></button>
-              <button onClick={() => setActiveTab(TABS.PROJECTOR)} className="flex items-center gap-2 px-5 py-2.5 bg-[#FAF8F6] dark:bg-zinc-800 text-[#1C1917] dark:text-zinc-100 border border-[#E5DFD8] dark:border-zinc-700 hover:bg-[#F2EDE7] dark:hover:bg-zinc-700 font-medium rounded-full transition-all text-xs sm:text-sm">Projector Mode <Monitor size={14} /></button>
+              {hasPermission(TABS.SCHEDULE) && (
+                <button onClick={() => setActiveTab(TABS.SCHEDULE)} className="flex items-center gap-2 px-5 py-2.5 bg-[#385596] hover:bg-[#2E467D] text-white font-medium rounded-full shadow-xs transition-all text-xs sm:text-sm">
+                  Programme Timeline <ArrowRight size={14} />
+                </button>
+              )}
+              {hasPermission(TABS.PROJECTOR) && (
+                <button onClick={() => setActiveTab(TABS.PROJECTOR)} className="flex items-center gap-2 px-5 py-2.5 bg-[#FAF8F6] dark:bg-zinc-800 text-[#1C1917] dark:text-zinc-100 border border-[#E5DFD8] dark:border-zinc-700 hover:bg-[#F2EDE7] dark:hover:bg-zinc-700 font-medium rounded-full transition-all text-xs sm:text-sm">
+                  Projector Mode <Monitor size={14} />
+                </button>
+              )}
             </div>
           </div>
           <div className="lg:col-span-5 flex justify-center lg:justify-end">
             <div className="relative group cursor-default">
               <div className="relative w-36 h-36 sm:w-52 sm:h-52 rounded-2xl border border-[#EAE4DD] dark:border-zinc-800 bg-[#FAF6F2] dark:bg-zinc-900/40 flex flex-col items-center justify-center">
-                <p className="text-xs font-medium text-[#6B645E] mb-1">Disciplines</p>
+                <p className="text-xs font-medium text-[#6B645E] mb-1">Programme Items</p>
                 <p className="text-5xl sm:text-7xl font-bold text-[#1C1917] dark:text-zinc-100 leading-none tracking-tight tabular-nums">{stats.items}</p>
                 <div className="absolute -bottom-2 -right-2 w-10 h-10 sm:w-12 sm:h-12 bg-[#385596] text-white rounded-full flex items-center justify-center shadow-sm"><Activity size={20} strokeWidth={2} /></div>
               </div>
@@ -211,24 +276,33 @@ const DashboardPage: React.FC<DashboardPageProps> = ({ setActiveTab, theme }) =>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        <StatCard icon={Users} title="Delegates" value={stats.participants} colorClass="bg-emerald-500" onClick={() => setActiveTab(TABS.DATA_ENTRY)} />
-        <StatCard icon={Flag} title="Units" value={stats.teams} colorClass="bg-indigo-600" onClick={() => setActiveTab(TABS.TEAMS_CATEGORIES)} delay={100} />
-        <StatCard icon={BookOpen} title="Events" value={stats.items} colorClass="bg-amber-500" onClick={() => setActiveTab(TABS.ITEMS)} delay={200} />
-        <StatCard icon={Trophy} title="Declared" value={stats.resultsDeclared} colorClass="bg-rose-500" onClick={() => setActiveTab(TABS.SCORING_RESULTS)} delay={300} />
+      {/* Programme-Scoped Metrics Grid (All 9 numerical KPIs + Activity Panel below) */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4">
+        <StatCard icon={Users} title="Participants" value={stats.participants} colorClass="bg-emerald-500" onClick={() => navigateIfAllowed(TABS.DATA_ENTRY)} />
+        <StatCard icon={Flag} title="Teams" value={stats.teams} colorClass="bg-indigo-600" onClick={() => navigateIfAllowed(TABS.TEAMS_CATEGORIES)} delay={50} />
+        <StatCard icon={Layers} title="Categories" value={stats.categories} colorClass="bg-sky-500" onClick={() => navigateIfAllowed(TABS.TEAMS_CATEGORIES)} delay={100} />
+        <StatCard icon={BookOpen} title="Items" value={stats.items} colorClass="bg-amber-500" onClick={() => navigateIfAllowed(TABS.ITEMS)} delay={150} />
+        <StatCard icon={ListChecks} title="Enrollments" value={stats.enrollments} colorClass="bg-teal-500" onClick={() => navigateIfAllowed(TABS.DATA_ENTRY)} delay={200} />
+        <StatCard icon={Gavel} title="Judges" value={stats.judges} colorClass="bg-violet-500" onClick={() => navigateIfAllowed(TABS.JUDGES_MANAGEMENT)} delay={250} />
+        <StatCard icon={Calendar} title="Scheduled Events" value={stats.scheduledEvents} colorClass="bg-blue-500" onClick={() => navigateIfAllowed(TABS.SCHEDULE)} delay={300} />
+        <StatCard icon={AlertCircle} title="Pending Judgements" value={stats.pendingJudgements} colorClass="bg-orange-500" onClick={() => navigateIfAllowed(TABS.SCORING_RESULTS)} delay={350} />
+        <StatCard icon={Trophy} title="Declared Results" value={stats.resultsDeclared} colorClass="bg-rose-500" onClick={() => navigateIfAllowed(TABS.SCORING_RESULTS)} delay={400} />
+        <StatCard icon={Sparkles} title="Completion" value={stats.items > 0 ? `${Math.round((stats.resultsDeclared / stats.items) * 100)}%` : '0%'} colorClass="bg-emerald-600" onClick={() => navigateIfAllowed(TABS.POINTS)} delay={450} />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
         <div className="lg:col-span-8">
           <Card
             title="Program Timeline"
             action={
-              <button
-                onClick={() => setActiveTab(TABS.SCHEDULE)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#EEF4FF] hover:bg-[#E0EBFF] dark:bg-[#385596]/25 dark:hover:bg-[#385596]/40 text-[#385596] dark:text-blue-300 text-xs font-semibold transition-colors"
-              >
-                Full Schedule <ArrowRight size={13} />
-              </button>
+              hasPermission(TABS.SCHEDULE) ? (
+                <button
+                  onClick={() => setActiveTab(TABS.SCHEDULE)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#EEF4FF] hover:bg-[#E0EBFF] dark:bg-[#385596]/25 dark:hover:bg-[#385596]/40 text-[#385596] dark:text-blue-300 text-xs font-semibold transition-colors"
+                >
+                  Full Schedule <ArrowRight size={13} />
+                </button>
+              ) : undefined
             }
           >
             {timelineData.events.length > 0 ? (
@@ -313,7 +387,7 @@ const DashboardPage: React.FC<DashboardPageProps> = ({ setActiveTab, theme }) =>
                         <div className={`flex-1 min-w-0 ${isLast ? 'pb-0' : 'pb-3.5'}`}>
                           <button
                             type="button"
-                            onClick={() => setActiveTab(TABS.SCHEDULE)}
+                            onClick={() => navigateIfAllowed(TABS.SCHEDULE)}
                             className={`w-full text-left p-3.5 sm:p-4 rounded-xl border transition-all duration-200 ${
                               isUpNext
                                 ? 'bg-[#EEF4FF]/55 dark:bg-blue-950/20 border-[#C7D8F5] dark:border-blue-900/60 hover:bg-[#EEF4FF] dark:hover:bg-blue-950/35'
@@ -399,19 +473,43 @@ const DashboardPage: React.FC<DashboardPageProps> = ({ setActiveTab, theme }) =>
                   <p className="text-sm font-semibold text-[#1C1917] dark:text-zinc-200">No events scheduled yet</p>
                   <p className="text-xs text-[#6B645E] dark:text-zinc-400 mt-0.5">Add time slots and stages in the Schedule tab to populate the timeline.</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab(TABS.SCHEDULE)}
-                  className="mt-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#385596] hover:bg-[#2E467D] text-white text-xs font-semibold transition-colors"
-                >
-                  Configure Schedule <ArrowRight size={13} />
-                </button>
+                {hasPermission(TABS.SCHEDULE) && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab(TABS.SCHEDULE)}
+                    className="mt-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#385596] hover:bg-[#2E467D] text-white text-xs font-semibold transition-colors"
+                  >
+                    Configure Schedule <ArrowRight size={13} />
+                  </button>
+                )}
               </div>
             )}
           </Card>
         </div>
 
-        <div className="lg:col-span-4 space-y-6 sm:space-y-10">
+        <div className="lg:col-span-4 space-y-6">
+          {/* Current Programme Activity */}
+          <Card title="Current Programme Activity">
+            {programmeActivity.length > 0 ? (
+              <div className="space-y-2.5">
+                {programmeActivity.map(act => (
+                  <div key={act.id} className="p-3 rounded-xl bg-[#FAF6F2]/80 dark:bg-zinc-800/40 border border-[#EAE4DD] dark:border-zinc-800 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-[#385596] dark:text-blue-400">{act.action}</span>
+                      <span className="text-[10px] text-[#78716C] tabular-nums">{new Date(act.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                    </div>
+                    <p className="text-[#1C1917] dark:text-zinc-200 mt-1">{act.summary}</p>
+                    <p className="text-[10px] text-[#78716C] mt-0.5">By {act.actor}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="py-8 text-center text-xs text-[#78716C]">
+                {activeProgramme?.lastActivitySummary || 'No recent activity logged in this programme workspace yet.'}
+              </div>
+            )}
+          </Card>
+
           <Card title="Latest Verdict" className="!border-none">
             {recentResult ? (
               <div className="space-y-5 sm:space-y-7">
@@ -430,15 +528,17 @@ const DashboardPage: React.FC<DashboardPageProps> = ({ setActiveTab, theme }) =>
                     </div>
                   ))}
                 </div>
-                <button onClick={() => setActiveTab(TABS.SCORING_RESULTS)} className="w-full py-4 sm:py-6 mt-4 sm:mt-8 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 rounded-xl sm:rounded-[2.5rem] text-[10px] sm:text-xs font-black uppercase tracking-widest hover:bg-zinc-800 dark:hover:bg-zinc-100 shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2.5"><Trophy size={16} /> All Declared Results</button>
+                {hasPermission(TABS.SCORING_RESULTS) && (
+                  <button onClick={() => setActiveTab(TABS.SCORING_RESULTS)} className="w-full py-4 sm:py-6 mt-4 sm:mt-8 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 rounded-xl sm:rounded-[2.5rem] text-[10px] sm:text-xs font-black uppercase tracking-widest hover:bg-zinc-800 dark:hover:bg-zinc-100 shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2.5"><Trophy size={16} /> All Declared Results</button>
+                )}
               </div>
-            ) : <div className="text-center py-20 sm:py-32 opacity-30 italic text-[10px] sm:text-xs uppercase font-bold tracking-[0.3em] flex flex-col items-center gap-4 sm:gap-6"><Award size={64} strokeWidth={1} /> No results yet</div>}
+            ) : <div className="text-center py-16 opacity-40 italic text-[10px] sm:text-xs uppercase font-bold tracking-[0.3em] flex flex-col items-center gap-4"><Award size={52} strokeWidth={1} /> No results yet</div>}
           </Card>
         </div>
       </div>
 
       <div className="text-center pt-8 sm:pt-12">
-        <p className="text-[9px] sm:text-[10px] font-black text-zinc-400 dark:text-zinc-600 uppercase tracking-[0.4em]">© 2026 AMAZIO • ART FEST TERMINAL v6.5</p>
+        <p className="text-[9px] sm:text-[10px] font-black text-zinc-400 dark:text-zinc-600 uppercase tracking-[0.4em]">© 2026 AMAZIO • ART FEST TERMINAL</p>
       </div>
     </div>
   );
